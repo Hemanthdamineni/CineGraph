@@ -1,0 +1,30 @@
+# Pixi environment
+.pixi/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Environment
+.env.local
+venv/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Model artifacts (regenerated via `pixi run train`)
+data/ngram_model/*.pkl
+
+# Pytest
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/

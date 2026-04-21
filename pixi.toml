@@ -1,0 +1,72 @@
+[workspace]
+name = "kgqa-movie"
+version = "1.0.0"
+description = "Domain-Specific Knowledge Graph Question Answering System for the Movie Domain using Wikidata"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+python = ">=3.11,<3.12"
+pip = ">=24.0"
+
+[pypi-dependencies]
+# FastAPI 0.109.x avoids fastapi-cli which conflicts with spacy's typer pin
+fastapi = "==0.109.2"
+uvicorn = "==0.29.0"
+spacy = "==3.7.4"
+nltk = "==3.8.1"
+SPARQLWrapper = "==2.0.0"
+requests = "==2.31.0"
+python-dotenv = "==1.0.1"
+pydantic = "==2.7.1"
+scikit-learn = "==1.4.2"
+numpy = "==1.26.4"
+pandas = "==2.2.2"
+httpx = "==0.27.0"
+pytest = "==8.2.0"
+jupyter = ">=1.0.0"
+ipykernel = ">=6.29.0"
+matplotlib = ">=3.8.0"
+tabulate = ">=0.9.0"
+
+[tasks]
+# Download spaCy model
+setup-spacy = "pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.7.1/en_core_web_sm-3.7.1-py3-none-any.whl"
+
+# Download NLTK data
+setup-nltk = """python -c "import nltk; nltk.download('punkt'); nltk.download('averaged_perceptron_tagger'); nltk.download('stopwords'); nltk.download('wordnet'); nltk.download('punkt_tab')" """
+
+# Full setup: install NLP models
+setup = { depends-on = ["setup-spacy", "setup-nltk"] }
+
+# Train the n-gram classifier model
+train = "python -c \"from pipeline.classifier import train_and_save; train_and_save(); print('Model trained and saved.')\""
+
+# Run the FastAPI dev server
+serve = "uvicorn main:app --reload --port 8000"
+
+# Run all tests
+test = "pytest tests/ -v"
+
+# Run tests without network-dependent tests
+test-offline = "SKIP_NETWORK_TESTS=true pytest tests/ -v"
+
+# Quick pipeline smoke test
+smoke-test = """python -c "
+from pipeline import answer_question
+result = answer_question('Who directed Inception?')
+print('Answer:', result['answer'])
+print('SPARQL:', result['sparql_query'][:120] + '...')
+print('QID:', result['primary_entity']['qid'])
+print('Type:', result['question_type'])
+" """
+
+# Run evaluation
+evaluate = """python -c "
+from pipeline.evaluator import evaluate_system, load_eval_dataset
+from pipeline import answer_question
+import json
+dataset = load_eval_dataset()
+metrics = evaluate_system(dataset, lambda q: answer_question(q)['answer'])
+print(json.dumps({k: v for k, v in metrics.items() if k != 'details'}, indent=2))
+" """
