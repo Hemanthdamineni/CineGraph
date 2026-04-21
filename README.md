@@ -1,4 +1,4 @@
-# Domain-Specific Knowledge Graph QA System (Movie Domain)
+# CineGraph: A Domain-Specific Knowledge Graph Question Answering System for Movies
 
 A hybrid neural-symbolic question answering system that answers natural language questions about movies using Wikidata as the knowledge graph.
 
