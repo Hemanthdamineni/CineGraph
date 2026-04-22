@@ -10,7 +10,6 @@ python = ">=3.11,<3.12"
 pip = ">=24.0"
 
 [pypi-dependencies]
-# FastAPI 0.109.x avoids fastapi-cli which conflicts with spacy's typer pin
 fastapi = "==0.109.2"
 uvicorn = "==0.29.0"
 spacy = "==3.7.4"
@@ -45,6 +44,13 @@ setup = { depends-on = ["setup-spacy", "setup-nltk"] }
 
 # Train the n-gram classifier model
 train = "python -c \"from pipeline.classifier import train_and_save; train_and_save(); print('Model trained and saved.')\""
+
+# Rebuild the knowledge graph by re-seeding from eval_dataset.json
+# Deletes graph_store.json so _load_or_seed() re-seeds on next server start
+rebuild-graph = "python scripts/rebuild_graph.py"
+
+# Retrain classifier AND rebuild graph (run this after updating data files)
+train-all = { depends-on = ["train", "rebuild-graph"] }
 
 # Run the FastAPI dev server
 serve = "uvicorn main:app --reload --port 8000"
