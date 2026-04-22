@@ -22,18 +22,20 @@ TRAINING_DATA_PATH = os.path.join(DATA_DIR, "question_types.json")
 # Question types
 QUESTION_TYPES = [
     "DIRECTOR", "CAST", "GENRE", "RELEASE_YEAR",
-    "PLOT", "AWARD", "BOX_OFFICE", "MULTI_HOP"
+    "PLOT", "AWARD", "BOX_OFFICE", "MULTI_HOP",
+    "PRODUCER", "COMPOSER", "COUNTRY", "LANGUAGE", "DURATION"
 ]
 
 # Question word priors for boosting
 QUESTION_WORD_PRIORS = {
-    "who": {"DIRECTOR": 1.5, "CAST": 1.5, "MULTI_HOP": 0.5},
-    "what": {"GENRE": 1.0, "PLOT": 1.0, "BOX_OFFICE": 0.5, "MULTI_HOP": 0.5},
+    "who": {"DIRECTOR": 1.5, "CAST": 1.5, "PRODUCER": 1.5, "COMPOSER": 1.5, "MULTI_HOP": 0.5},
+    "what": {"GENRE": 1.0, "PLOT": 1.0, "BOX_OFFICE": 0.5, "LANGUAGE": 1.0, "COUNTRY": 1.0, "MULTI_HOP": 0.5},
     "when": {"RELEASE_YEAR": 2.0},
-    "how": {"BOX_OFFICE": 1.5},
+    "how": {"BOX_OFFICE": 1.5, "DURATION": 1.5},
     "did": {"AWARD": 1.5},
     "has": {"AWARD": 1.0},
     "which": {"MULTI_HOP": 1.0},
+    "where": {"COUNTRY": 1.5},
 }
 
 
@@ -218,10 +220,15 @@ def classify_question(normalized_question: str, question_word: str = "") -> dict
         total_exp = sum(exp_scores.values())
         confidence = exp_scores[predicted_class] / total_exp if total_exp > 0 else 0.0
 
+        # Normalize scores to 0-1 probabilities via softmax
+        normalized_scores = {k: round(v / total_exp, 4) if total_exp > 0 else 0.0
+                             for k, v in exp_scores.items()}
+
         return {
             "type": predicted_class,
+            "label": predicted_class,
             "confidence": round(confidence, 4),
-            "all_scores": {k: round(v, 4) for k, v in all_scores.items()},
+            "all_scores": normalized_scores,
         }
 
     except Exception as e:
