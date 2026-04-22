@@ -1,0 +1,11 @@
+# Normalize line endings to LF on checkout for all text files
+* text=auto eol=lf
+
+# Binary files — no line ending changes
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pkl binary
+*.lock text eol=lf
