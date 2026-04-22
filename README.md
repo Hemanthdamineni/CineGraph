@@ -1,134 +1,116 @@
-# CineGraph: A Domain-Specific Knowledge Graph Question Answering System for Movies
+# CineGraph — AI-Powered Cinematic Knowledge Platform
 
-A hybrid neural-symbolic question answering system that answers natural language questions about movies using Wikidata as the knowledge graph.
+A production-grade, hybrid neural-symbolic question answering system for movies. CineGraph combines semantic NLP extraction, a knowledge graph backed by Wikidata, and Vertex AI Gemini fallback to answer natural language questions about the cinematic universe.
 
 **Course:** Natural Language Processing (CSE 423), SRM University–AP  
-**Stack:** Python 3.11, FastAPI, spaCy, NLTK, Wikidata SPARQL  
-**Environment:** [Pixi](https://pixi.sh) (reproducible conda + pypi package management)
+**Stack:** Python 3.13, FastAPI, spaCy, Sentence-BERT, Vertex AI Gemini, Wikidata SPARQL  
+**Frontend:** Tailwind CSS, D3.js (Force-directed graph), vanilla JS
+
+---
 
 ## Architecture
 
-The system is a sequential 8-module pipeline:
+### Tiered Intelligence Pipeline
+
+The system uses a **3-tier extraction strategy** for maximum accuracy:
+
+| Tier | Component | Role |
+|------|-----------|------|
+| **Primary** | spaCy Dependency Tree + SBERT | Syntax parsing + semantic similarity (12 relation embeddings) |
+| **Secondary** | Vertex AI Gemini (`gemini-3.1-flash-lite-preview`) | LLM fallback for low-confidence extractions (< 0.6) |
+| **Tertiary** | Regex patterns | Strict last-resort for edge cases |
+
+### Full Pipeline Flow
 
 ```
 Question (string)
-  → [1] Preprocessor      — spaCy tokenization, POS, NER, dep parse
-  → [2] Classifier        — N-gram LM with Laplace smoothing → 1 of 8 question types
-  → [3] Semantic Parser   — Extract SemanticFrame (intent, entity, relation)
-  → [4] Entity Linker     — Map entity text → Wikidata QID via API
-  → [5] Query Builder     — SemanticFrame + QIDs → SPARQL query string
-  → [6] Graph Executor    — Execute SPARQL on Wikidata endpoint
-  → [7] NLG               — Template-based answer string generation
-  → [8] Evaluator         — Metrics computation (separate, not in live path)
+  → [1] Preprocessor         — spaCy tokenization, POS, NER, dependency parse
+  → [2] Classifier           — N-gram LM with Laplace smoothing → 1 of 13 question types
+  → [3] Semantic Extractor   — SBERT cosine similarity + spaCy dep-tree extraction
+  → [4] Semantic Parser      — Extract SemanticFrame (intent, entity, relation, constraints)
+  → [5] Entity Linker        — Map entity text → Wikidata QID via API
+  → [6] Query Builder        — SemanticFrame + QIDs → SPARQL query string
+  → [7] Graph Executor       — Execute SPARQL on Wikidata endpoint
+  → [8] NLG                  — Template-based answer string generation
+  → [9] LLM Fallback         — Vertex AI Gemini for low-confidence classification/extraction
+  → [10] Evaluator           — Metrics computation (separate, not in live path)
 ```
+
+### Startup Optimization
+
+All heavy models are **pre-loaded and cached at server boot** (zero cold-start latency):
+
+- N-gram classifier (13 classes)
+- spaCy model (`en_core_web_sm`)
+- Sentence-BERT (`all-MiniLM-L6-v2` on CUDA if available)
+- SBERT relation embeddings (12 pre-computed vectors)
+- Vertex AI Gemini client
+- Relation map + Knowledge graph store
+
+---
 
 ## Quick Start
 
 ### Prerequisites
 
-Install [pixi](https://pixi.sh):
-
-```bash
-curl -fsSL https://pixi.sh/install.sh | bash
-```
+- Python 3.11+
+- CUDA-capable GPU (optional, for SBERT acceleration)
+- Google Cloud API key (for Vertex AI Gemini fallback)
 
 ### 1. Install Dependencies
 
 ```bash
-# Install all Python dependencies (conda + pypi)
-pixi install
+pip install -r requirements.txt
 
-# Download spaCy model and NLTK data
-pixi run setup
+# Download spaCy model
+python -m spacy download en_core_web_sm
 ```
 
-### 2. Train the N-gram Classifier
+### 2. Configure Environment
+
+Create a `.env` file in the `backend/` directory:
+
+```env
+SPARQL_ENDPOINT=https://query.wikidata.org/sparql
+SPARQL_USER_AGENT=KGQAMovieBot/1.0 (student project; contact@example.com)
+WIKIDATA_ENTITY_SEARCH=https://www.wikidata.org/w/api.php
+SPARQL_TIMEOUT=30
+LOG_LEVEL=INFO
+GOOGLE_CLOUD_API_KEY=<your-google-cloud-api-key>
+MODEL_ID=gemini-3.1-flash-lite-preview
+```
+
+### 3. Start the Server
 
 ```bash
-pixi run train
+cd backend
+python -m uvicorn main:app --reload
 ```
 
-### 3. Quick Pipeline Test
+The server starts on `http://localhost:8000` and serves both the API and the frontend.
 
-```bash
-pixi run smoke-test
-```
+### 4. Open the Frontend
 
-Expected output:
-```
-Answer: Inception was directed by Christopher Nolan.
-SPARQL: PREFIX wd: <http://www.wikidata.org/entity/> ...
-QID: Q25188
-Type: DIRECTOR
-```
+Navigate to `http://localhost:8000/index.html` in your browser.
 
-### 4. Run Tests
+---
 
-```bash
-# Full test suite (requires internet for Wikidata API)
-pixi run test
+## Frontend Pages
 
-# Offline tests only (no network required)
-pixi run test-offline
-```
+| Page | URL | Description |
+|------|-----|-------------|
+| **Landing** | `/index.html` | Cinematic hero, feature grid, graph preview |
+| **Intelligence** | `/ask.html` | Query input with live pipeline visualization |
+| **Knowledge Graph** | `/graph.html` | Interactive D3.js force-directed graph |
+| **History** | `/history.html` | Query history with re-run capability |
+| **Pipeline** | `/explainability.html` | Pipeline trace & explainability view |
 
-### 5. Start the Server
+---
 
-```bash
-pixi run serve
-```
-
-### 6. Test Endpoints
-
-```bash
-# Single-hop question
-curl -X POST http://localhost:8000/ask \
-  -H "Content-Type: application/json" \
-  -d '{"question": "Who directed Inception?"}'
-
-# Multi-hop question
-curl -X POST http://localhost:8000/ask \
-  -H "Content-Type: application/json" \
-  -d '{"question": "What movies did Christopher Nolan direct?"}'
-
-# Genre question
-curl -X POST http://localhost:8000/ask \
-  -H "Content-Type: application/json" \
-  -d '{"question": "What genre is Parasite?"}'
-
-# Release year
-curl -X POST http://localhost:8000/ask \
-  -H "Content-Type: application/json" \
-  -d '{"question": "When was Interstellar released?"}'
-
-# Award question
-curl -X POST http://localhost:8000/ask \
-  -H "Content-Type: application/json" \
-  -d '{"question": "Did Parasite win an Oscar?"}'
-
-# Run evaluation
-curl http://localhost:8000/evaluate
-
-# Health check
-curl http://localhost:8000/health
-```
-
-## Pixi Tasks
-
-| Task | Command | Description |
-|---|---|---|
-| `setup` | `pixi run setup` | Download spaCy model + NLTK data |
-| `train` | `pixi run train` | Train N-gram classifier and save model |
-| `serve` | `pixi run serve` | Start FastAPI server on port 8000 |
-| `test` | `pixi run test` | Run full test suite (71 tests) |
-| `test-offline` | `pixi run test-offline` | Run offline tests only (no network) |
-| `smoke-test` | `pixi run smoke-test` | Quick pipeline end-to-end check |
-| `evaluate` | `pixi run evaluate` | Run full evaluation against ground truth |
-
-## Supported Question Types
+## Supported Question Types (13)
 
 | Type | Example |
-|---|---|
+|------|---------|
 | DIRECTOR | "Who directed Inception?" |
 | CAST | "Who starred in The Dark Knight?" |
 | GENRE | "What genre is Parasite?" |
@@ -136,62 +118,131 @@ curl http://localhost:8000/health
 | PLOT | "What is Inception about?" |
 | AWARD | "Did La La Land win any Oscars?" |
 | BOX_OFFICE | "How much did Avengers earn?" |
+| RATING | "What is the IMDb rating of Interstellar?" |
+| RUNTIME | "How long is The Dark Knight?" |
+| LANGUAGE | "What language is Parasite in?" |
+| COUNTRY | "Where was Inception produced?" |
+| PRODUCER | "Who produced The Godfather?" |
 | MULTI_HOP | "What movies did Christopher Nolan direct?" |
 
-## Multi-hop Queries
-
-The system supports complex multi-step questions:
-
-1. **Movies by director:** "What movies did Christopher Nolan direct?"
-2. **Cast of director's movies:** "Who starred in Christopher Nolan's films?"
-3. **Movies by actor in a year:** "What movies did Leonardo DiCaprio make in 2010?"
-4. **Award-winning movies:** "Which Spielberg movies won Oscars?"
+---
 
 ## API Endpoints
 
 | Method | Path | Description |
-|---|---|---|
-| POST | `/ask` | Answer a question |
-| GET | `/evaluate` | Run full evaluation |
-| GET | `/health` | Health check |
-| GET | `/` | API information |
+|--------|------|-------------|
+| `POST` | `/ask` | Answer a natural language question |
+| `GET` | `/graph` | Get full knowledge graph (nodes + edges) |
+| `GET` | `/evaluate` | Run evaluation against ground truth |
+| `GET` | `/health` | Health check with pipeline status |
+| `GET` | `/` | API information |
+
+### Example Request
+
+```bash
+curl -X POST http://localhost:8000/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "Who directed Inception?"}'
+```
+
+### Example Response
+
+```json
+{
+  "question": "Who directed Inception?",
+  "answer": "Inception was directed by Christopher Nolan.",
+  "sparql": "SELECT ?directorLabel WHERE { ... }",
+  "entity_id": "Q25188",
+  "question_type": "DIRECTOR",
+  "confidence": 0.94,
+  "pipeline_trace": {
+    "classifier_method": "ngram",
+    "extraction_method": "sbert_semantic",
+    "fallback_used": false
+  }
+}
+```
+
+---
+
+## Dependencies
+
+```
+# Core API
+fastapi, uvicorn, pydantic, python-dotenv, httpx
+
+# NLP & Preprocessing
+spacy (en_core_web_sm), nltk
+
+# Semantic Extraction
+sentence-transformers (all-MiniLM-L6-v2), transformers, torch
+
+# Vertex AI LLM Fallback
+google-genai (vertexai=True)
+
+# Knowledge Graph & SPARQL
+SPARQLWrapper, requests
+
+# ML & Data
+scikit-learn, numpy, pandas
+```
+
+---
 
 ## Project Structure
 
 ```
-kgqa-movie/
-├── pixi.toml               # Pixi workspace config (deps + tasks)
-├── pixi.lock                # Locked dependency versions
-├── main.py                  # FastAPI server
-├── requirements.txt         # Legacy pip requirements (reference)
-├── .env                     # Configuration
-├── README.md
-├── pipeline/
-│   ├── __init__.py          # answer_question() orchestrator
-│   ├── preprocessor.py      # Module 1: NLP preprocessing
-│   ├── classifier.py        # Module 2: N-gram classifier
-│   ├── semantic_parser.py   # Module 3: Semantic frame extraction
-│   ├── entity_linker.py     # Module 4: Wikidata entity resolution
-│   ├── query_builder.py     # Module 5: SPARQL query construction
-│   ├── graph_executor.py    # Module 6: SPARQL execution
-│   ├── nlg.py               # Module 7: Answer generation
-│   └── evaluator.py         # Module 8: Evaluation metrics
-├── data/
-│   ├── question_types.json  # Training corpus (280+ questions)
-│   ├── relation_map.json    # NL phrases → Wikidata properties
-│   ├── templates.json       # NLG answer templates
-│   ├── eval_dataset.json    # Ground-truth QA pairs (55 questions)
-│   └── ngram_model/         # Saved classifier model
-├── tests/
-│   ├── test_preprocessor.py
-│   ├── test_classifier.py
-│   ├── test_entity_linker.py
-│   ├── test_query_builder.py
-│   └── test_end_to_end.py
-└── notebooks/
-    ├── 01_ngram_training.ipynb
-    └── 02_evaluation_analysis.ipynb
+CineGraph/
+├── backend/
+│   ├── main.py                    # FastAPI server + startup caching
+│   ├── knowledge_graph.py         # In-memory KG store
+│   ├── requirements.txt           # Python dependencies
+│   ├── .env                       # Environment config
+│   ├── pipeline/
+│   │   ├── __init__.py            # answer_question() orchestrator
+│   │   ├── preprocessor.py        # spaCy tokenization, POS, NER, dep parse
+│   │   ├── classifier.py          # N-gram classifier (13 types)
+│   │   ├── semantic_parser.py     # SemanticFrame extraction (regex + rules)
+│   │   ├── semantic_extractor.py  # SBERT + spaCy dep-tree semantic extraction
+│   │   ├── llm_fallback.py        # Vertex AI Gemini client (vertexai=True)
+│   │   ├── entity_linker.py       # Wikidata QID resolution
+│   │   ├── query_builder.py       # SPARQL query construction
+│   │   ├── graph_executor.py      # SPARQL execution engine
+│   │   ├── nlg.py                 # Template-based NL answer generation
+│   │   └── evaluator.py           # Evaluation metrics
+│   ├── data/
+│   │   ├── question_types.json    # Training corpus (370+ questions, 13 types)
+│   │   ├── relation_map.json      # NL phrases → Wikidata properties
+│   │   ├── templates.json         # NLG answer templates
+│   │   ├── eval_dataset.json      # Ground-truth QA pairs
+│   │   └── ngram_model/           # Saved classifier model
+│   └── tests/
+│       ├── test_preprocessor.py
+│       ├── test_classifier.py
+│       ├── test_entity_linker.py
+│       ├── test_query_builder.py
+│       └── test_end_to_end.py
+├── frontend/
+│   ├── index.html                 # Landing page (cinematic hero + features)
+│   ├── ask.html                   # Query interface with pipeline steps
+│   ├── graph.html                 # D3.js force-directed knowledge graph
+│   ├── history.html               # Query history log
+│   ├── explainability.html        # Pipeline trace visualization
+│   └── app.js                     # Shared API client & utilities
+└── README.md
 ```
+
+---
+
+## Design Decisions
+
+- **Eager Caching:** All heavy models (spaCy, SBERT, Gemini client, KG) load at server startup — zero latency on first query.
+- **Vertex AI Only:** The system uses `google-genai` SDK with `vertexai=True` exclusively. No dual-mode fallback.
+- **SBERT Semantic Matching:** Uses cosine similarity against 12 pre-computed relation embeddings for high-precision relation extraction.
+- **Confidence Gating:** N-gram classifier results below 0.6 confidence trigger the Vertex AI Gemini LLM for reclassification.
+- **Frontend Served by Backend:** FastAPI's `StaticFiles` serves the frontend directly — no separate web server needed.
+
+---
 
 ## License
 
