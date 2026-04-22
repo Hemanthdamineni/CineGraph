@@ -8,7 +8,6 @@ import os
 
 from dotenv import load_dotenv
 
-# Load environment variables
 load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 
 from pipeline.preprocessor import preprocess
@@ -18,43 +17,54 @@ from pipeline.entity_linker import link_entity
 from pipeline.query_builder import build_query
 from pipeline.graph_executor import execute_query
 from pipeline.nlg import generate_answer
+from pipeline.llm_fallback import llm_classify, llm_extract_frame
 
 logger = logging.getLogger(__name__)
+
+# Threshold below which we consult Gemini for a second opinion
+LLM_FALLBACK_THRESHOLD = 0.6
 
 
 def answer_question(question: str) -> dict:
     """
-    Full pipeline. Returns:
-    {
-      "question": "Who directed Inception?",
-      "answer": "Inception was directed by Christopher Nolan.",
-      "question_type": "DIRECTOR",
-      "primary_entity": {"text": "Inception", "qid": "Q25188"},
-      "sparql_query": "SELECT ?valueLabel WHERE {...}",
-      "raw_results": ["Christopher Nolan"],
-      "confidence": 0.87,
-      "pipeline_trace": {
-        "preprocess": {...},
-        "classification": {...},
-        "semantic_frame": {...},
-        "entity_linking": {...},
-        "query": {...},
-        "execution": {...}
-      }
-    }
+    Full pipeline with tiered classification:
+    1. N-gram classifier (fast, local)
+    2. If confidence < 0.6 → Gemini LLM fallback (accurate, remote)
     """
     try:
         # Step 1: Preprocess
         preprocess_result = preprocess(question)
 
-        # Step 2: Classify question type
+        # Step 2: Classify — N-gram first, Gemini fallback
         classification = classify_question(
             preprocess_result["normalized"],
             preprocess_result.get("question_word", "")
         )
 
+        llm_used = False
+        if classification.get("confidence", 0) < LLM_FALLBACK_THRESHOLD:
+            logger.info(f"N-gram confidence {classification['confidence']:.2f} < {LLM_FALLBACK_THRESHOLD}, trying Gemini...")
+            llm_cls = llm_classify(question)
+            if llm_cls:
+                classification["type"] = llm_cls["type"]
+                classification["label"] = llm_cls["type"]
+                classification["confidence"] = llm_cls["confidence"]
+                classification["llm_fallback"] = True
+                llm_used = True
+                logger.info(f"Gemini classified as: {llm_cls['type']} ({llm_cls['confidence']:.2f})")
+
         # Step 3: Semantic parsing
         frame = parse(preprocess_result, classification)
+
+        # Step 3b: If entity is empty, try Gemini extraction
+        if not frame.primary_entity and not llm_used:
+            llm_frame = llm_extract_frame(question)
+            if llm_frame and llm_frame.get("primary_entity"):
+                frame.primary_entity = llm_frame["primary_entity"]
+                frame.primary_entity_type = llm_frame.get("primary_entity_type", "MOVIE")
+                if llm_frame.get("relation"):
+                    frame.relation = llm_frame["relation"]
+                logger.info(f"Gemini extracted entity: {frame.primary_entity}")
 
         # Step 4: Entity linking
         primary_linked = link_entity(
