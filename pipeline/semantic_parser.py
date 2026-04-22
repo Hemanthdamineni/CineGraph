@@ -11,6 +11,8 @@ import logging
 from dataclasses import dataclass, field
 from typing import Optional, List
 
+from pipeline.semantic_extractor import dep_tree_extract_entity, sbert_match_relation
+
 logger = logging.getLogger(__name__)
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
@@ -55,6 +57,11 @@ TYPE_TO_RELATION = {
     "AWARD": "award_received",
     "BOX_OFFICE": "box_office",
     "MULTI_HOP": "director",
+    "PRODUCER": "producer",
+    "COMPOSER": "composer",
+    "COUNTRY": "country_of_origin",
+    "LANGUAGE": "original_language",
+    "DURATION": "duration",
 }
 
 # Question type to default intent mapping
@@ -67,6 +74,11 @@ TYPE_TO_INTENT = {
     "AWARD": "BOOLEAN",
     "BOX_OFFICE": "LOOKUP",
     "MULTI_HOP": "FILTER",
+    "PRODUCER": "LOOKUP",
+    "COMPOSER": "LOOKUP",
+    "COUNTRY": "LOOKUP",
+    "LANGUAGE": "LOOKUP",
+    "DURATION": "LOOKUP",
 }
 
 
@@ -88,16 +100,48 @@ def parse(preprocess_result: dict, classification: dict) -> SemanticFrame:
         # Determine intent
         intent = _determine_intent(preprocess_result, question_type, normalized)
 
-        # Extract entities
-        primary_entity, primary_entity_type = extract_primary_entity(
-            preprocess_result, question_type
-        )
+        # ── PRIMARY: Dep-tree entity extraction (semantic) ──
+        tokens = preprocess_result.get("tokens", [])
+        dep_result = dep_tree_extract_entity(tokens)
+        if dep_result:
+            primary_entity, primary_entity_type = dep_result
+            logger.info(f"Dep-tree extracted: '{primary_entity}' ({primary_entity_type})")
+        else:
+            # FALLBACK: Gemini LLM extraction
+            from pipeline.llm_fallback import llm_extract_frame
+            llm_frame = llm_extract_frame(preprocess_result.get("original", ""))
+            if llm_frame and llm_frame.get("primary_entity"):
+                primary_entity = llm_frame["primary_entity"]
+                primary_entity_type = llm_frame.get("primary_entity_type", "MOVIE")
+                logger.info(f"Gemini fallback extracted: '{primary_entity}' ({primary_entity_type})")
+            else:
+                # Last resort: regex + NER
+                primary_entity, primary_entity_type = extract_primary_entity(
+                    preprocess_result, question_type
+                )
+                logger.info(f"Regex last-resort extracted: '{primary_entity}'")
+
         secondary_entity, secondary_entity_type = _extract_secondary_entity(
             preprocess_result, question_type, primary_entity
         )
 
-        # Extract relation
-        relation = _extract_relation(preprocess_result, question_type, normalized)
+        # ── PRIMARY: SBERT relation matching (semantic) ──
+        original = preprocess_result.get("original", "")
+        sbert_matches = sbert_match_relation(original)
+        if sbert_matches and sbert_matches[0][1] > 0.35:
+            relation = sbert_matches[0][0]
+            logger.info(f"SBERT relation: '{relation}' (score={sbert_matches[0][1]:.3f})")
+        else:
+            # FALLBACK: Gemini LLM relation extraction
+            from pipeline.llm_fallback import llm_extract_frame
+            llm_frame = llm_extract_frame(original)
+            if llm_frame and llm_frame.get("relation"):
+                relation = llm_frame["relation"]
+                logger.info(f"Gemini fallback relation: '{relation}'")
+            else:
+                # Last resort: keyword-based
+                relation = _extract_relation(preprocess_result, question_type, normalized)
+                logger.info(f"Keyword last-resort relation: '{relation}'")
 
         # Secondary relation for multi-hop
         secondary_relation = None
@@ -217,86 +261,193 @@ def extract_temporal_constraint(preprocess_result: dict) -> Optional[str]:
         return None
 
 
+def _extract_title_from_question(original: str, normalized: str) -> Optional[str]:
+    """
+    Extract a movie title from the question using regex patterns.
+    Works on the ORIGINAL (cased) question to preserve title capitalization.
+    Returns the title string or None.
+    """
+    # Pattern 1: title after "is/in/of/about" — "What genre is Interstellar?"
+    m = re.search(r'\b(?:is|in|of|about|from)\s+([A-Z][\w\s\':!,.-]+?)(?:\?|$)', original.strip())
+    if m:
+        title = m.group(1).strip().rstrip('?').strip()
+        if len(title) > 1 and title.lower() not in _NON_ENTITY_WORDS:
+            return title
+
+    # Pattern 2: title after "directed/starred/acted in" — "Who directed The Dark Knight?"
+    m = re.search(r'\b(?:directed|starred?\s+in|acted\s+in|made|produced)\s+([A-Z][\w\s\':!,.-]+?)(?:\?|$)', original.strip())
+    if m:
+        title = m.group(1).strip().rstrip('?').strip()
+        if len(title) > 1:
+            return title
+
+    # Pattern 3: "did <Title> win/receive/earn" — "Did Parasite win an Oscar?"
+    m = re.search(r'\b(?:did|has|does|was|is)\s+([A-Z][\w\s\':!,.-]+?)\s+(?:win|receive|earn|get|have|make)', original.strip())
+    if m:
+        title = m.group(1).strip()
+        if len(title) > 1 and title.lower() not in _NON_ENTITY_WORDS:
+            return title
+
+    # Pattern 4: "was <Title> released/made" — "When was The Matrix released?"
+    m = re.search(r'\b(?:was|were|is)\s+([A-Z][\w\s\':!,.-]+?)\s+(?:released|made|produced|filmed|set)', original.strip())
+    if m:
+        title = m.group(1).strip()
+        if len(title) > 1:
+            return title
+
+    # Pattern 5: "How much did <Title> earn?" — "How much did Titanic earn?"
+    m = re.search(r'\b(?:did|does)\s+([A-Z][\w\s\':!,.-]+?)\s+(?:earn|make|gross|cost)', original.strip())
+    if m:
+        title = m.group(1).strip()
+        if len(title) > 1:
+            return title
+
+    return None
+
+
+# Words that should never be extracted as entity names
+_NON_ENTITY_WORDS = {
+    "movie", "movies", "film", "films", "genre", "genres", "plot", "award", "awards",
+    "oscar", "oscars", "emmy", "box office", "director", "cast", "actor", "actors",
+    "actress", "the", "a", "an", "what", "who", "when", "where", "which", "how",
+    "many", "much", "some", "kind", "type", "year", "date", "release", "budget",
+    "did", "does", "was", "is", "are", "were", "has", "have", "do", "what genre",
+    "what kind", "who directed", "who starred", "it", "they", "he", "she",
+}
+
+
 def extract_primary_entity(preprocess_result: dict, question_type: str) -> tuple[str, str]:
     """
     Returns (entity_text, entity_type).
 
-    Strategy:
-    1. If NER found WORK_OF_ART or MOVIE → that's the movie entity
-    2. If NER found PERSON → that's the person entity
-    3. Fallback: use noun chunks after filtering question words and stop words
-    4. For DIRECTOR/CAST/GENRE/RELEASE_YEAR → primary entity is always the MOVIE
-    5. For FILTER questions ("movies by Nolan") → primary entity is the PERSON
+    Strategy (priority order):
+    0. For multi-hop: regex person extraction first
+    1. Regex-based title extraction from original question (preserves case + determiners)
+    2. spaCy NER entities (WORK_OF_ART, MOVIE, PERSON)
+    3. Proper noun collection from tokens
+    4. Noun chunks (filtered)
     """
     entities = preprocess_result.get("entities", [])
     noun_chunks = preprocess_result.get("noun_chunks", [])
     normalized = preprocess_result.get("normalized", "")
+    original = preprocess_result.get("original", "")
 
     # Types where the primary entity is the MOVIE
-    movie_primary_types = {"DIRECTOR", "CAST", "GENRE", "RELEASE_YEAR", "PLOT", "AWARD", "BOX_OFFICE"}
+    movie_primary_types = {"DIRECTOR", "CAST", "GENRE", "RELEASE_YEAR", "PLOT", "AWARD", "BOX_OFFICE",
+                            "PRODUCER", "COMPOSER", "COUNTRY", "LANGUAGE", "DURATION"}
 
-    # For multi-hop, primary entity is often a PERSON
+    # ── Multi-hop: primary entity is a PERSON ──
     if question_type == "MULTI_HOP":
-        # Check if it's a "what movies did X do" pattern
         person_first_patterns = [
+            r"starred\s+in\s+(\w[\w\s]+?)(?:'s|s')",
+            r"(?:acted|appeared)\s+in\s+(\w[\w\s]+?)(?:'s|s')",
             r"movies?\s+did\s+(\w[\w\s]+?)\s+(?:direct|make|star|act)",
             r"films?\s+(?:directed|by)\s+(\w[\w\s]+)",
-            r"(\w[\w\s]+?)(?:'s|s')\s+(?:movies?|films?)",
+            r"(?:movies?|films?)\s+(?:by|of|from)\s+(\w[\w\s]+?)(?:\?|$)",
+            r"(?:^|\s)(\w[\w\s]+?)(?:'s|s')\s+(?:movies?|films?)",
         ]
         for pattern in person_first_patterns:
             match = re.search(pattern, normalized)
             if match:
                 person_name = match.group(1).strip()
-                return person_name, "PERSON"
+                if person_name.lower() not in _NON_ENTITY_WORDS:
+                    return person_name, "PERSON"
 
-        # Look for PERSON entity first for multi-hop
+        # NER: PERSON first for multi-hop
         for ent in entities:
             if ent.get("label") == "PERSON":
                 return ent["text"], "PERSON"
-
-        # Then look for movie
         for ent in entities:
             if ent.get("label") in ("MOVIE", "WORK_OF_ART"):
                 return ent["text"], "MOVIE"
 
+    # ── Single-hop: primary entity is the MOVIE ──
     if question_type in movie_primary_types:
-        # Look for MOVIE entity first
+        # Strategy 1: Regex title extraction (most reliable)
+        regex_title = _extract_title_from_question(original, normalized)
+        if regex_title:
+            return regex_title, "MOVIE"
+
+        # Strategy 2: NER MOVIE/WORK_OF_ART entity
         for ent in entities:
             if ent.get("label") in ("MOVIE", "WORK_OF_ART"):
                 return ent["text"], "MOVIE"
 
-        # Then look for PERSON (might be asking about a person in director/cast context)
+        # Strategy 3: Collect contiguous proper nouns from tokens (preserves "The Matrix")
+        propn_spans = _collect_proper_noun_spans(preprocess_result)
+        if propn_spans:
+            return propn_spans[0], "MOVIE"
+
+        # Strategy 4: NER PERSON — only if no movie found (edge case: person-as-subject)
         for ent in entities:
             if ent.get("label") == "PERSON":
-                # If asking "Who directed..." the person isn't the primary entity
-                # But if asking "movies by Nolan", the person IS the entity
-                if question_type in ("DIRECTOR", "CAST", "GENRE", "RELEASE_YEAR", "PLOT", "AWARD", "BOX_OFFICE"):
-                    return ent["text"], "MOVIE"  # Treat as movie name for lookup
-                return ent["text"], "PERSON"
+                return ent["text"], "MOVIE"
 
-    # Fallback: use noun chunks
-    if noun_chunks:
-        # Filter out common non-entity chunks
-        skip_words = {"movie", "movies", "film", "films", "genre", "plot", "award", "awards",
-                      "oscar", "oscars", "box office", "director", "cast", "actor", "actors",
-                      "the", "a", "an", "what", "who", "when", "where", "which", "how"}
-        for chunk in noun_chunks:
-            if chunk.lower() not in skip_words and len(chunk) > 1:
-                # Determine type from context
-                entity_type = "MOVIE"
-                return chunk, entity_type
+    # ── Generic fallback ──
+    # Try regex title
+    regex_title = _extract_title_from_question(original, normalized)
+    if regex_title:
+        return regex_title, "MOVIE"
 
-    # Last resort: try to extract proper nouns from tokens
-    proper_nouns = []
-    for token in preprocess_result.get("tokens", []):
-        if token.get("pos") == "PROPN":
-            proper_nouns.append(token.get("text", ""))
+    # Try NER
+    for ent in entities:
+        if ent.get("label") in ("MOVIE", "WORK_OF_ART"):
+            return ent["text"], "MOVIE"
+    for ent in entities:
+        if ent.get("label") == "PERSON":
+            return ent["text"], "PERSON"
 
-    if proper_nouns:
-        entity_text = " ".join(proper_nouns)
-        return entity_text, "MOVIE"
+    # Proper noun spans
+    propn_spans = _collect_proper_noun_spans(preprocess_result)
+    if propn_spans:
+        return propn_spans[0], "MOVIE"
+
+    # Noun chunks (filtered)
+    for chunk in noun_chunks:
+        if chunk.lower() not in _NON_ENTITY_WORDS and len(chunk) > 1:
+            return chunk, "MOVIE"
 
     return "", "MOVIE"
+
+
+def _collect_proper_noun_spans(preprocess_result: dict) -> list[str]:
+    """
+    Collect contiguous proper noun spans from tokens.
+    Includes preceding 'The/A' determiners to preserve titles like 'The Matrix'.
+    Returns list of entity strings sorted by length (longest first).
+    """
+    tokens = preprocess_result.get("tokens", [])
+    spans = []
+    current = []
+    include_det = False
+
+    for i, t in enumerate(tokens):
+        pos = t.get("pos", "")
+        text = t.get("text", "")
+        dep = t.get("dep", "")
+
+        if pos == "PROPN":
+            # Check if previous token is a determiner we should include
+            if not current and i > 0:
+                prev = tokens[i - 1]
+                if prev.get("pos") == "DET" and prev.get("text", "").lower() in ("the", "a", "an"):
+                    current.append(prev["text"])
+            current.append(text)
+        else:
+            if current:
+                span_text = " ".join(current)
+                if span_text.lower() not in _NON_ENTITY_WORDS and len(span_text) > 1:
+                    spans.append(span_text)
+                current = []
+
+    if current:
+        span_text = " ".join(current)
+        if span_text.lower() not in _NON_ENTITY_WORDS and len(span_text) > 1:
+            spans.append(span_text)
+
+    # Sort longest first (longer spans are more likely to be full titles)
+    spans.sort(key=len, reverse=True)
+    return spans
 
 
 def _extract_secondary_entity(
