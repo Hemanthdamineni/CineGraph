@@ -99,50 +99,52 @@ def search_wikidata(entity_text: str, limit: int = 5) -> list[dict]:
 
 
 def disambiguate(candidates: list[dict], entity_type: str, year_hint: str) -> dict:
-    """Apply disambiguation strategy. Returns best candidate."""
+    """
+    Apply scoring-based disambiguation. Returns best candidate.
+    Strongly prefers film/movie descriptions when entity_type is MOVIE.
+    """
     if not candidates:
         return {}
 
     if len(candidates) == 1:
         return candidates[0]
 
-    # Strategy 1: Exact label match
-    for candidate in candidates:
-        if candidate.get("label", "").lower() == candidates[0].get("label", "").lower():
-            pass  # Continue with other strategies
+    # Score each candidate
+    scored = []
+    for c in candidates:
+        score = 0
+        desc = c.get("description", "").lower()
+        label = c.get("label", "").lower()
 
-    # Strategy 2: Movie entity — prefer "film" or "movie" in description
-    if entity_type in ("MOVIE", "WORK_OF_ART", ""):
-        for candidate in candidates:
-            desc = candidate.get("description", "").lower()
-            if "film" in desc or "movie" in desc:
-                # Strategy 4: Year hint match
-                if year_hint and year_hint in desc:
-                    return candidate
+        # Film/movie in description (strong signal)
+        if "film" in desc or "movie" in desc:
+            score += 10
 
-        # Try without year constraint
-        for candidate in candidates:
-            desc = candidate.get("description", "").lower()
-            if "film" in desc or "movie" in desc:
-                return candidate
+        # Year hint match
+        if year_hint and year_hint in desc:
+            score += 5
 
-    # Strategy 3: Person entity — prefer relevant descriptions
-    if entity_type == "PERSON":
-        person_keywords = ["director", "actor", "actress", "filmmaker", "screenwriter", "producer"]
-        for candidate in candidates:
-            desc = candidate.get("description", "").lower()
-            if any(kw in desc for kw in person_keywords):
-                return candidate
+        # Exact label match to search term
+        if label == candidates[0].get("label", "").lower():
+            score += 3
 
-    # Strategy 4: Year hint match (general)
-    if year_hint:
-        for candidate in candidates:
-            desc = candidate.get("description", "").lower()
-            if year_hint in desc:
-                return candidate
+        # Person-related descriptions for person entity type
+        if entity_type == "PERSON":
+            person_kw = ["director", "actor", "actress", "filmmaker", "screenwriter", "producer"]
+            if any(kw in desc for kw in person_kw):
+                score += 10
 
-    # Strategy 5: Fallback — first result
-    return candidates[0]
+        # Penalty: if we're looking for a MOVIE but description has NO film reference
+        if entity_type in ("MOVIE", "WORK_OF_ART", ""):
+            if "film" not in desc and "movie" not in desc and "television" not in desc:
+                # Only penalize if other candidates DO have film references
+                score -= 2
+
+        scored.append((score, c))
+
+    # Sort by score descending, pick highest
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return scored[0][1]
 
 
 def _not_found() -> dict:
