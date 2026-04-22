@@ -8,8 +8,10 @@ __pycache__/
 dist/
 build/
 
-# Environment
-.env.local
+# Environment files
+# .env         — real secrets, gitignored (never commit)
+# .env.example — template with placeholder values, tracked
+.env
 venv/
 
 # IDE
@@ -22,6 +24,9 @@ Thumbs.db
 
 # Model artifacts (regenerated via `pixi run train`)
 data/ngram_model/*.pkl
+
+# Runtime-generated knowledge graph store (grows with queries, not source data)
+data/graph_store.json
 
 # Pytest
 .pytest_cache/
