@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CineGraph — Knowledge Graph</title>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif:wght@500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0910;color:#e6e0e9;font-family:Inter,sans-serif;overflow:hidden;height:100vh}
+.material-symbols-outlined{font-variation-settings:'FILL' 0,'wght' 300,'GRAD' 0,'opsz' 24}
+a{color:inherit;text-decoration:none}
+
+/* Sidebar */
+.sidebar{position:fixed;left:0;top:0;width:240px;height:100vh;background:#08070d;border-right:1px solid #1a1825;z-index:40;display:flex;flex-direction:column;padding-top:24px}
+.sidebar .brand{padding:0 20px;margin-bottom:32px;display:flex;align-items:center;gap:10px}
+.sidebar .brand .icon{width:32px;height:32px;background:#e7c365;display:flex;align-items:center;justify-content:center}
+.sidebar .brand .icon span{color:#000;font-size:16px;font-variation-settings:'FILL' 1}
+.sidebar .brand h1{font-family:'Noto Serif';font-size:18px;font-weight:800;color:#e7c365}
+.sidebar nav a{display:flex;align-items:center;gap:12px;padding:10px 20px;font-size:13px;color:#6b6580;transition:all .2s}
+.sidebar nav a:hover{background:#1a1825;color:#e6e0e9}
+.sidebar nav a.active{color:#e7c365;background:#1a1825;border-right:2px solid #e7c365}
+
+/* Top bar */
+.topbar{position:fixed;top:0;left:240px;right:0;height:48px;background:rgba(8,7,13,.95);backdrop-filter:blur(12px);border-bottom:1px solid #1a1825;z-index:30;display:flex;align-items:center;justify-content:space-between;padding:0 24px}
+.topbar .stats{font-family:'JetBrains Mono';font-size:10px;color:#6b6580}
+
+/* Graph canvas */
+#graph-canvas{position:fixed;top:48px;left:240px;right:0;bottom:0}
+#graph-canvas svg{width:100%;height:100%;display:block}
+
+/* Link labels */
+.link-label{font-size:7px;fill:#4a4560;font-family:'JetBrains Mono';pointer-events:none}
+.link-label.traversal{fill:#e7c365;font-size:8px}
+
+/* Traversal glow */
+.node-traversal circle{filter:drop-shadow(0 0 12px #e7c365) drop-shadow(0 0 24px rgba(231,195,101,.4))}
+.link-traversal{stroke:#e7c365 !important;stroke-width:2.5 !important;filter:drop-shadow(0 0 6px #e7c365)}
+
+/* Legend */
+.legend{position:fixed;bottom:80px;left:260px;background:rgba(20,18,24,.92);backdrop-filter:blur(16px);border:1px solid #1a1825;padding:16px 20px;z-index:20;font-size:11px}
+.legend h4{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#6b6580;margin-bottom:10px;font-weight:700}
+.legend-item{display:flex;align-items:center;gap:8px;margin-bottom:6px;color:#9e97b0}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.legend .traversal-indicator{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid #1a1825;color:#e7c365;font-size:10px}
+.legend .traversal-indicator .dot{width:10px;height:10px;border-radius:50%;background:#e7c365;animation:pulse 1.5s ease infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(231,195,101,.5)}50%{box-shadow:0 0 12px 4px rgba(231,195,101,.3)}}
+
+/* Detail panel */
+.detail-panel{position:fixed;top:48px;right:0;width:340px;height:calc(100vh - 48px);background:rgba(14,12,19,.96);backdrop-filter:blur(20px);border-left:1px solid #1a1825;z-index:20;transform:translateX(100%);transition:transform .3s ease;overflow-y:auto}
+.detail-panel.open{transform:translateX(0)}
+.detail-header{padding:24px;border-bottom:1px solid #1a1825}
+.detail-type{font-size:9px;text-transform:uppercase;letter-spacing:2px;font-weight:700;padding:2px 8px;border:1px solid;display:inline-block;margin-bottom:8px}
+.detail-label{font-family:'Noto Serif';font-size:22px;font-weight:700;color:#fff}
+.detail-desc{font-size:12px;color:#6b6580;margin-top:4px;font-style:italic}
+.detail-qid{font-family:'JetBrains Mono';font-size:11px;color:#e7c365;margin-top:8px}
+.detail-body{padding:24px}
+.detail-section-title{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:#6b6580;font-weight:700;margin-bottom:12px}
+.conn-item{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.03)}
+.conn-item .name{display:flex;align-items:center;gap:8px;font-size:13px}
+.conn-item .rel{font-size:9px;color:#6b6580;text-transform:uppercase;font-family:'JetBrains Mono'}
+.close-btn{position:absolute;top:16px;right:16px;background:none;border:none;color:#6b6580;cursor:pointer;font-size:20px}
+.close-btn:hover{color:#fff}
+
+/* Ask bar */
+.ask-bar{position:fixed;bottom:0;left:240px;right:0;padding:16px 24px;background:linear-gradient(to top,rgba(10,9,16,.95) 60%,transparent);z-index:20}
+.ask-inner{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px;background:rgba(26,24,37,.9);border:1px solid #2a2840;border-radius:999px;padding:6px 8px 6px 20px}
+.ask-inner input{flex:1;background:none;border:none;outline:none;color:#e6e0e9;font-size:13px}
+.ask-inner input::placeholder{color:#4a4560}
+.ask-inner button{background:#e7c365;color:#000;border:none;padding:8px 20px;border-radius:999px;font-weight:700;font-size:11px;cursor:pointer;text-transform:uppercase;letter-spacing:1px}
+.ask-inner button:hover{background:#d4b05a}
+.ask-inner button:disabled{opacity:.5;cursor:wait}
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+<div class="brand"><div class="icon"><span class="material-symbols-outlined">hub</span></div><h1>CineGraph</h1></div>
+<nav>
+<a href="/index.html"><span class="material-symbols-outlined">home</span>Home</a>
+<a href="/ask.html"><span class="material-symbols-outlined">insights</span>Intelligence</a>
+<a href="/graph.html" class="active"><span class="material-symbols-outlined">hub</span>Knowledge Graph</a>
+<a href="/history.html"><span class="material-symbols-outlined">history</span>History</a>
+<a href="/explainability.html"><span class="material-symbols-outlined">conversion_path</span>Pipeline</a>
+</nav>
+</div>
+
+<!-- Top bar -->
+<div class="topbar">
+<span style="font-size:12px;color:#9e97b0">Knowledge Graph Explorer</span>
+<span class="stats" id="stats-text">Loading...</span>
+</div>
+
+<!-- Graph canvas -->
+<div id="graph-canvas"></div>
+
+<!-- Legend -->
+<div class="legend">
+<h4>Entity Types</h4>
+<div class="legend-item"><div class="legend-dot" style="background:#e7c365"></div>Movie</div>
+<div class="legend-item"><div class="legend-dot" style="background:#10b981"></div>Director</div>
+<div class="legend-item"><div class="legend-dot" style="background:#c4b5fd"></div>Actor</div>
+<div class="legend-item"><div class="legend-dot" style="background:#f472b6"></div>Genre</div>
+<div class="legend-item"><div class="legend-dot" style="background:#60a5fa"></div>Year</div>
+<div class="traversal-indicator" id="traversal-label" style="display:none"><div class="dot"></div><span>Last query path</span></div>
+</div>
+
+<!-- Detail panel -->
+<div class="detail-panel" id="detail-panel">
+<button class="close-btn" onclick="closeDetail()"><span class="material-symbols-outlined">close</span></button>
+<div class="detail-header">
+<div class="detail-type" id="d-type">-</div>
+<div class="detail-label" id="d-label">-</div>
+<div class="detail-desc" id="d-desc"></div>
+<div class="detail-qid" id="d-qid"></div>
+</div>
+<div class="detail-body">
+<div class="detail-section-title">Connections</div>
+<div id="d-conns"></div>
+</div>
+</div>
+
+<!-- Ask bar -->
+<div class="ask-bar">
+<div class="ask-inner">
+<span class="material-symbols-outlined" style="color:#e7c365;font-size:18px">auto_awesome</span>
+<input id="ask-input" placeholder="Ask a question to see graph traversal..." type="text"/>
+<button id="ask-btn">Query</button>
+</div>
+</div>
+
+<script src="app.js"></script>
+<script>
+/* ── Color & size maps ── */
+const COLORS = {movie:'#e7c365',director:'#10b981',actor:'#c4b5fd',genre:'#f472b6',year:'#60a5fa',topic:'#38bdf8',award:'#fbbf24',amount:'#34d399',entity:'#94a3b8'};
+const RADII = {movie:22,director:16,actor:13,genre:11,year:10,topic:10,award:10,amount:10,entity:10};
+
+/* ── Description generator ── */
+function describeNode(node, edges, allNodes) {
+  const conns = getConnections(node.id, edges, allNodes);
+  const t = node.type;
+  if (t === 'movie') {
+    const dir = conns.find(c => c.relation === 'directed_by');
+    const genres = conns.filter(c => c.relation === 'genre').map(c => c.label).slice(0,3);
+    let d = '';
+    if (dir) d += 'Directed by ' + dir.label + '. ';
+    if (genres.length) d += genres.join(', ') + '.';
+    return d || 'Movie in the knowledge graph.';
+  }
+  if (t === 'director') {
+    const movies = conns.filter(c => c.relation === 'directed_by').length;
+    return 'Film director' + (movies ? ' (' + movies + ' films in graph)' : '') + '.';
+  }
+  if (t === 'actor') {
+    const movies = conns.filter(c => c.relation === 'cast_member').length;
+    return 'Actor/Actress' + (movies ? ' (' + movies + ' films in graph)' : '') + '.';
+  }
+  if (t === 'genre') return 'Film genre — ' + conns.length + ' movies in graph.';
+  return node.type.charAt(0).toUpperCase() + node.type.slice(1) + ' entity.';
+}
+
+function getConnections(nodeId, edges, allNodes) {
+  const nodeMap = {};
+  allNodes.forEach(n => nodeMap[n.id] = n);
+  const result = [];
+  edges.forEach(e => {
+    const sid = typeof e.source === 'object' ? e.source.id : e.source;
+    const tid = typeof e.target === 'object' ? e.target.id : e.target;
+    if (sid === nodeId) {
+      const other = nodeMap[tid];
+      if (other) result.push({id:tid, label:other.label, type:other.type, relation:e.relation});
+    } else if (tid === nodeId) {
+      const other = nodeMap[sid];
+      if (other) result.push({id:sid, label:other.label, type:other.type, relation:e.relation});
+    }
+  });
+  return result;
+}
+
+/* ── State ── */
+let simulation, svg, gLinks, gLinkLabels, gNodes, graphNodes, graphEdges, traversalSet;
+
+/* ── Load & render ── */
+async function loadGraph() {
+  try {
+    const res = await fetch('/graph-data');
+    const data = await res.json();
+    document.getElementById('stats-text').textContent = data.stats.total_nodes + ' nodes \u00b7 ' + data.stats.total_edges + ' edges';
+    traversalSet = new Set(data.last_traversal || []);
+    if (traversalSet.size > 0) document.getElementById('traversal-label').style.display = 'flex';
+    else document.getElementById('traversal-label').style.display = 'none';
+    renderGraph(data);
+  } catch(e) { console.error('Graph load error:', e); }
+}
+
+function renderGraph(data) {
+  const container = document.getElementById('graph-canvas');
+  const W = container.clientWidth, H = container.clientHeight;
+
+  // Clear previous
+  d3.select(container).selectAll('*').remove();
+
+  graphNodes = data.nodes.map(d => Object.assign({}, d));
+  graphEdges = data.edges.map(d => ({source:d.source, target:d.target, relation:d.relation}));
+
+  svg = d3.select(container).append('svg').attr('width', W).attr('height', H);
+
+  // Defs for glow filter
+  const defs = svg.append('defs');
+  const filter = defs.append('filter').attr('id','glow');
+  filter.append('feGaussianBlur').attr('stdDeviation','4').attr('result','blur');
+  const merge = filter.append('feMerge');
+  merge.append('feMergeNode').attr('in','blur');
+  merge.append('feMergeNode').attr('in','SourceGraphic');
+
+  const g = svg.append('g');
+
+  // Zoom & pan
+  svg.call(d3.zoom().scaleExtent([0.15, 5]).on('zoom', e => g.attr('transform', e.transform)));
+
+  // Links
+  gLinks = g.append('g').selectAll('line').data(graphEdges).join('line')
+    .attr('stroke', d => {
+      const sid = typeof d.source === 'object' ? d.source.id : d.source;
+      const tid = typeof d.target === 'object' ? d.target.id : d.target;
+      return (traversalSet.has(sid) && traversalSet.has(tid)) ? '#e7c365' : 'rgba(255,255,255,0.06)';
+    })
+    .attr('stroke-width', d => {
+      const sid = typeof d.source === 'object' ? d.source.id : d.source;
+      const tid = typeof d.target === 'object' ? d.target.id : d.target;
+      return (traversalSet.has(sid) && traversalSet.has(tid)) ? 2.5 : 0.4;
+    })
+    .classed('link-traversal', d => {
+      const sid = typeof d.source === 'object' ? d.source.id : d.source;
+      const tid = typeof d.target === 'object' ? d.target.id : d.target;
+      return traversalSet.has(sid) && traversalSet.has(tid);
+    });
+
+  // Link labels (relation names on edges)
+  gLinkLabels = g.append('g').selectAll('text').data(graphEdges).join('text')
+    .text(d => d.relation.replace(/_/g,' '))
+    .attr('class', d => {
+      const sid = typeof d.source === 'object' ? d.source.id : d.source;
+      const tid = typeof d.target === 'object' ? d.target.id : d.target;
+      return 'link-label' + ((traversalSet.has(sid) && traversalSet.has(tid)) ? ' traversal' : '');
+    })
+    .attr('text-anchor','middle');
+
+  // Node groups
+  gNodes = g.append('g').selectAll('g').data(graphNodes).join('g')
+    .attr('cursor','pointer')
+    .classed('node-traversal', d => traversalSet.has(d.id))
+    .call(d3.drag().on('start',dragStart).on('drag',dragging).on('end',dragEnd));
+
+  // Circle
+  gNodes.append('circle')
+    .attr('r', d => RADII[d.type] || 10)
+    .attr('fill', d => COLORS[d.type] || '#94a3b8')
+    .attr('opacity', d => {
+      if (traversalSet.size === 0) return 0.85;
+      return traversalSet.has(d.id) ? 1 : 0.25;
+    })
+    .attr('filter', d => traversalSet.has(d.id) ? 'url(#glow)' : null);
+
+  // Labels
+  gNodes.append('text')
+    .text(d => d.label.length > 18 ? d.label.substring(0,17) + '\u2026' : d.label)
+    .attr('dy', d => (RADII[d.type]||10) + 14)
+    .attr('text-anchor','middle')
+    .attr('fill', d => traversalSet.has(d.id) ? '#e7c365' : 'rgba(255,255,255,0.45)')
+    .attr('font-size', d => d.type === 'movie' ? '10px' : '8px')
+    .attr('font-family','Inter')
+    .attr('font-weight', d => d.type === 'movie' ? '600' : '400');
+
+  // Click to show detail
+  gNodes.on('click', (e, d) => showDetail(d));
+
+  // Force simulation with stable parameters
+  simulation = d3.forceSimulation(graphNodes)
+    .force('link', d3.forceLink(graphEdges).id(d => d.id).distance(d => {
+      // Longer distance for movie-to-movie, shorter for movie-to-attribute
+      return 120;
+    }))
+    .force('charge', d3.forceManyBody().strength(-350).distanceMax(500))
+    .force('center', d3.forceCenter(W/2, H/2).strength(0.05))
+    .force('collision', d3.forceCollide().radius(d => (RADII[d.type]||10) + 15))
+    .force('x', d3.forceX(W/2).strength(0.03))
+    .force('y', d3.forceY(H/2).strength(0.03))
+    .alphaDecay(0.02)
+    .velocityDecay(0.4)
+    .on('tick', tick);
+
+  // Let simulation settle then stop
+  setTimeout(() => { if(simulation) simulation.alphaTarget(0); }, 4000);
+}
+
+function tick() {
+  gLinks.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+  gLinkLabels.attr('x',d=>(d.source.x+d.target.x)/2).attr('y',d=>(d.source.y+d.target.y)/2 - 4);
+  gNodes.attr('transform', d => 'translate('+d.x+','+d.y+')');
+}
+
+function dragStart(e,d){if(!e.active)simulation.alphaTarget(0.1).restart();d.fx=d.x;d.fy=d.y}
+function dragging(e,d){d.fx=e.x;d.fy=e.y}
+function dragEnd(e,d){if(!e.active)simulation.alphaTarget(0);d.fx=null;d.fy=null}
+
+/* ── Detail panel ── */
+function showDetail(node) {
+  const panel = document.getElementById('detail-panel');
+  panel.classList.add('open');
+
+  const typeEl = document.getElementById('d-type');
+  typeEl.textContent = node.type.toUpperCase();
+  typeEl.style.color = COLORS[node.type] || '#94a3b8';
+  typeEl.style.borderColor = COLORS[node.type] || '#94a3b8';
+
+  document.getElementById('d-label').textContent = node.label;
+  document.getElementById('d-desc').textContent = describeNode(node, graphEdges, graphNodes);
+  document.getElementById('d-qid').textContent = node.qid ? 'Wikidata: ' + node.qid : '';
+
+  const conns = getConnections(node.id, graphEdges, graphNodes);
+  const html = conns.map(c => {
+    const color = COLORS[c.type] || '#94a3b8';
+    const isTraversal = traversalSet.has(node.id) && traversalSet.has(c.id);
+    return '<div class="conn-item' + (isTraversal ? '" style="background:rgba(231,195,101,.08)' : '') + '">' +
+      '<div class="name"><div style="width:8px;height:8px;border-radius:50%;background:'+color+'"></div>' +
+      '<span' + (isTraversal ? ' style="color:#e7c365;font-weight:600"' : '') + '>' + CG.esc(c.label) + '</span></div>' +
+      '<span class="rel">' + c.relation.replace(/_/g,' ') + '</span></div>';
+  }).join('');
+  document.getElementById('d-conns').innerHTML = html || '<div style="color:#4a4560;font-size:12px">No connections</div>';
+}
+
+function closeDetail() {
+  document.getElementById('detail-panel').classList.remove('open');
+}
+
+/* ── Ask bar ── */
+const askInput = document.getElementById('ask-input');
+const askBtn = document.getElementById('ask-btn');
+askBtn.addEventListener('click', queryFromGraph);
+askInput.addEventListener('keydown', e => { if(e.key==='Enter') queryFromGraph(); });
+
+async function queryFromGraph() {
+  const q = askInput.value.trim();
+  if (!q) return;
+  askBtn.textContent = '...';
+  askBtn.disabled = true;
+  try {
+    const r = await CG.ask(q);
+    CG.save(q, r);
+    CG.setLast(r);
+    await loadGraph();
+  } catch(e) { console.error('Query error:', e); }
+  askBtn.textContent = 'QUERY';
+  askBtn.disabled = false;
+  askInput.value = '';
+}
+
+/* ── Init ── */
+loadGraph();
+</script>
+</body></html>

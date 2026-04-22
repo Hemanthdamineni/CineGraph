@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CineGraph | AI-Powered Cinematic Knowledge Platform</title>
+<meta name="description" content="Unlock deep structural insights from film history using NLP, SPARQL, and knowledge graphs. CineGraph maps every connection in the cinematic universe."/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-secondary": "#342b4b", "on-background": "#e6e0e9",
+                    "tertiary-container": "#c9a74d", "tertiary": "#e7c365",
+                    "background": "#141218", "surface-container-highest": "#36343a",
+                    "secondary": "#cdc0e9", "primary-container": "#6750a4",
+                    "on-primary-container": "#e0d2ff", "error": "#ffb4ab",
+                    "secondary-container": "#4d4465", "surface-variant": "#36343a",
+                    "outline-variant": "#494551", "outline": "#948e9c",
+                    "surface": "#141218", "on-surface-variant": "#cbc4d2",
+                    "surface-container-lowest": "#0f0d13", "surface-bright": "#3b383e",
+                    "primary": "#cfbcff", "surface-dim": "#141218",
+                    "on-surface": "#e6e0e9", "surface-container": "#211f24",
+                    "surface-container-low": "#1d1b20", "surface-container-high": "#2b292f",
+                    "on-error": "#690005", "on-error-container": "#ffdad6",
+                    "error-container": "#93000a", "surface-tint": "#cfbcff"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"
+            },
+            "spacing": {
+                    "container-max": "1440px", "sm": "12px", "xl": "64px",
+                    "md": "24px", "base": "8px", "lg": "40px", "xs": "4px", "gutter": "24px"
+            },
+            "fontFamily": {
+                    "label-caps": ["Inter"], "h1": ["Noto Serif"], "body-md": ["Inter"],
+                    "h2": ["Noto Serif"], "body-sm": ["Inter"], "body-lg": ["Inter"],
+                    "display-hero": ["Noto Serif"], "serif": ["Noto Serif"],
+                    "mono": ["JetBrains Mono"]
+            },
+            "fontSize": {
+                    "label-caps": ["12px", {"lineHeight": "1.0", "letterSpacing": "0.1em", "fontWeight": "500"}],
+                    "headline-md": ["24px", {"lineHeight": "1.3", "fontWeight": "600"}],
+                    "body-md": ["16px", {"lineHeight": "1.5", "fontWeight": "400"}],
+                    "headline-lg": ["32px", {"lineHeight": "1.2", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                    "body-sm": ["14px", {"lineHeight": "1.5", "fontWeight": "400"}],
+                    "body-lg": ["18px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                    "headline-xl": ["48px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body { background-color: #0f0d13; color: #e6e0e9; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #141218; }
+        ::-webkit-scrollbar-thumb { background: #494551; }
+        .glass-panel {
+            background: rgba(33, 31, 36, 0.75);
+            backdrop-filter: blur(24px);
+            border: 0.5px solid rgba(255, 255, 255, 0.06);
+        }
+        .gold-glow { box-shadow: 0 0 20px rgba(231, 195, 101, 0.35), 0 0 60px rgba(231, 195, 101, 0.1); }
+        .light-leak-purple { background: radial-gradient(circle at 70% 20%, rgba(201, 167, 77, 0.15) 0%, transparent 50%); }
+        .light-leak-blue { background: radial-gradient(circle at 10% 80%, rgba(231, 195, 101, 0.1) 0%, transparent 50%); }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24; }
+        .shimmer-border { position: relative; }
+        .shimmer-border::after {
+            content: ''; position: absolute; inset: -1px;
+            background: linear-gradient(90deg, transparent, rgba(231, 195, 101, 0.3), transparent);
+            z-index: -1; border-radius: inherit;
+            animation: shimmer-sweep 3s ease-in-out infinite;
+        }
+        @keyframes shimmer-sweep {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+        @keyframes fade-up { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes pulse-glow { 0%, 100% { box-shadow: 0 0 15px rgba(231,195,101,0.3); } 50% { box-shadow: 0 0 30px rgba(231,195,101,0.5); } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        @keyframes bar-fill { from { width: 0; } }
+        .anim-fade-up { animation: fade-up 0.8s ease-out both; }
+        .anim-fade-up-d1 { animation: fade-up 0.8s 0.15s ease-out both; }
+        .anim-fade-up-d2 { animation: fade-up 0.8s 0.3s ease-out both; }
+        .anim-fade-up-d3 { animation: fade-up 0.8s 0.45s ease-out both; }
+        .anim-fade-in { animation: fade-in 1.2s ease-out both; }
+        .anim-pulse { animation: pulse-glow 3s ease-in-out infinite; }
+        .anim-float { animation: float 4s ease-in-out infinite; }
+        .rugged-img {
+            filter: grayscale(0.85) contrast(1.3) brightness(0.7);
+            mix-blend-mode: luminosity;
+        }
+        .rugged-img:hover {
+            filter: grayscale(0.5) contrast(1.2) brightness(0.8);
+            transition: filter 0.6s ease;
+        }
+        .feature-card { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+        .feature-card:hover { transform: translateY(-4px); box-shadow: 0 8px 32px rgba(231,195,101,0.08); }
+    </style>
+</head>
+<body class="bg-surface-container-lowest font-body-md text-on-surface min-h-screen selection:bg-primary-container selection:text-on-primary-container">
+<!-- Film Grain Texture Overlay -->
+<div class="fixed inset-0 pointer-events-none z-[60] opacity-[0.03] mix-blend-overlay">
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+<filter id="noiseFilter"><feTurbulence baseFrequency="0.65" numOctaves="3" stitchTiles="stitch" type="fractalNoise"></feTurbulence></filter>
+<rect filter="url(#noiseFilter)" height="100%" width="100%"></rect>
+</svg>
+</div>
+<!-- Ambient Background Effects -->
+<div class="fixed inset-0 z-[-1] pointer-events-none">
+<div class="absolute inset-0 light-leak-purple"></div>
+<div class="absolute inset-0 light-leak-blue"></div>
+</div>
+<!-- TopAppBar -->
+<nav class="flex justify-between items-center w-full px-6 h-16 sticky top-0 z-50 bg-neutral-950/40 backdrop-blur-xl border-b border-white/10 shadow-2xl shadow-amber-900/10">
+<div class="flex items-center gap-8">
+<span class="text-xl font-bold tracking-widest text-amber-500 drop-shadow-[0_0_10px_rgba(231,195,101,0.4)] font-serif">CineGraph</span>
+<div class="hidden md:flex gap-6">
+<a class="text-amber-500 font-semibold font-serif transition-all duration-300" href="/index.html">Home</a>
+<a class="text-neutral-400 hover:text-amber-400 font-serif transition-all duration-300" href="/ask.html">Intelligence</a>
+<a class="text-neutral-400 hover:text-amber-400 font-serif transition-all duration-300" href="/graph.html">Graph</a>
+<a class="text-neutral-400 hover:text-amber-400 font-serif transition-all duration-300" href="/history.html">History</a>
+<a class="text-neutral-400 hover:text-amber-400 font-serif transition-all duration-300" href="/explainability.html">Pipeline</a>
+</div>
+</div>
+
+</nav>
+<main class="max-w-7xl mx-auto px-6 md:px-12 py-12">
+<!-- Hero Section — Cinematic Split -->
+<section class="flex flex-col lg:flex-row items-center gap-12 pt-20 pb-32 relative">
+<!-- Left: Text Content -->
+<div class="flex-1 flex flex-col items-center lg:items-start text-center lg:text-left">
+<div class="mb-6 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-500 font-label-caps text-label-caps anim-fade-up">
+<span class="material-symbols-outlined text-[14px]">auto_awesome</span>
+                AI-POWERED CINEMATIC INTELLIGENCE
+            </div>
+<h1 class="font-h1 text-headline-xl text-on-surface mb-6 max-w-2xl tracking-tight leading-tight anim-fade-up-d1">
+                The Knowledge Graph for the <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 via-yellow-400 to-secondary">Silver Screen</span>.
+            </h1>
+<p class="font-body-lg text-body-lg text-neutral-400 max-w-xl mb-10 anim-fade-up-d2">
+                Unlock deep structural insights from film history and industry data. CineGraph leverages NLP and SPARQL to map every connection in the cinematic universe.
+            </p>
+<div class="flex flex-col sm:flex-row gap-4 anim-fade-up-d3">
+<button id="start-btn" class="px-8 py-3.5 bg-primary-container text-on-primary-container rounded-lg font-serif font-bold gold-glow hover:scale-[1.03] active:scale-95 transition-all anim-pulse">
+                    Start Querying
+                </button>
+<a href="/graph.html" class="px-8 py-3.5 border border-white/10 text-neutral-300 rounded-lg font-serif font-medium hover:border-amber-500/30 hover:text-amber-400 transition-all text-center">
+                    Explore Graph
+                </a>
+</div>
+</div>
+<!-- Right: Rugged Cinematic Image -->
+<div class="flex-1 relative anim-fade-in max-w-lg lg:max-w-none">
+<div class="relative rounded-2xl overflow-hidden border border-white/5 shadow-2xl shadow-amber-900/10">
+<img alt="Dramatic cinematic film projector lens with light dust particles" class="w-full h-[400px] lg:h-[480px] object-cover rugged-img" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBcb8-C8Xjsd8YgFQ9ZCsFnfi2PD-TgayEwJ97on5YguYR2rXx7hLhqVS7c6FC8oKxZQGiP3fES6dtjdaSPg8ZYVQX-8fIg6mzTdS32uQmFeEeKUH_elmd7S2_IAZT1W9RPTYUDkiBtLPZ1kJ3G4WljCW3cXE6Qg_elVisjM_gig4hnxmMjmY2DdVwQuhCf-x0nqG9n8-2b2ymLZNYtxuXDoKbpqnrCvzdBEL6BZiTH1DrePjyxzs_JrNNjeICiqwe4x8MYGvzSfGY"/>
+<!-- Gradient overlays for rugged blending -->
+<div class="absolute inset-0 bg-gradient-to-t from-[#0f0d13] via-transparent to-transparent"></div>
+<div class="absolute inset-0 bg-gradient-to-r from-[#0f0d13]/60 via-transparent to-transparent"></div>
+<!-- Corner accent line -->
+<div class="absolute top-4 right-4 w-12 h-12 border-t border-r border-amber-500/30"></div>
+<div class="absolute bottom-4 left-4 w-12 h-12 border-b border-l border-amber-500/30"></div>
+</div>
+
+</div>
+</section>
+<!-- Bento Features Grid -->
+<section class="grid grid-cols-1 md:grid-cols-12 gap-gutter mb-32">
+<div class="md:col-span-8 feature-card glass-panel rounded-xl p-8 overflow-hidden relative group">
+<div class="relative z-10">
+<span class="material-symbols-outlined text-amber-500 mb-4 text-3xl" data-icon="nlp">psychology</span>
+<h3 class="font-h2 text-headline-md mb-3">NLP Semantic Processing</h3>
+<p class="text-neutral-400 max-w-md leading-relaxed">Extract structured metadata from scripts, reviews, and production logs using our proprietary cinematic language model.</p>
+</div>
+<div class="absolute right-0 bottom-0 w-1/3 h-full opacity-30 group-hover:opacity-50 transition-opacity duration-500">
+<img class="w-full h-full object-cover" alt="Neural network visualization" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCnObX4y_b0Qh3GtrG63QykEmppsytwSkqz3yQBkESK5I0Znus7FNfEY516W2Yi4XExjxU_4FW3qSV_Z5ydOatCLgwlMQet5dozaRL2dFzuK3KRfw-TnzCBlG7KLQ0JF6UAkn47G7ql98q-pSL4PNpBDT2T4YjOlmLTJNacLWI2wdDxxH5F3dxO6oyZprhXljm3qaHGX7HaZjlWmbtqpw6aNccw78WgO30yAy5o2IRQzlf6-mHqBZMcH7dAUXaQV_SxHI6qf-eN6Hw"/>
+</div>
+</div>
+<div class="md:col-span-4 feature-card glass-panel rounded-xl p-8 flex flex-col justify-between border-t border-l border-white/10">
+<div>
+<span class="material-symbols-outlined text-amber-500 mb-4 text-3xl" data-icon="database">database</span>
+<h3 class="font-h2 text-headline-md mb-3">Wikidata Sync</h3>
+<p class="text-neutral-400">Real-time integration with the world's largest movie database.</p>
+</div>
+<div class="mt-8 flex gap-2">
+<span class="px-2.5 py-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded text-[10px] font-mono text-emerald-400">● SYNC_ACTIVE</span>
+<span class="px-2.5 py-1.5 bg-surface-container-highest rounded text-[10px] font-mono text-neutral-500">12ms LATENCY</span>
+</div>
+</div>
+<div class="md:col-span-4 feature-card glass-panel rounded-xl p-8 border-t border-l border-white/10">
+<span class="material-symbols-outlined text-amber-500 mb-4 text-3xl" data-icon="terminal">terminal</span>
+<h3 class="font-h2 text-headline-md mb-3">SPARQL Querying</h3>
+<p class="text-neutral-400">Advanced graph-based queries to find niche connections across decades of cinema history.</p>
+<div class="mt-6 bg-neutral-950/60 rounded-lg p-3 border border-white/5 font-mono text-[11px] text-amber-500/70">
+<span class="text-neutral-600">$</span> SELECT ?film WHERE { ?film wdt:P57 wd:Q25191 }
+</div>
+</div>
+<div class="md:col-span-8 feature-card glass-panel rounded-xl p-8 relative overflow-hidden">
+<div class="flex flex-col md:flex-row gap-8 items-center">
+<div class="w-full md:w-1/2">
+<span class="material-symbols-outlined text-amber-500 mb-4 text-3xl" data-icon="insights">insights</span>
+<h3 class="font-h2 text-headline-md mb-3">Real-time Insights</h3>
+<p class="text-neutral-400">Visualize complex relationship clusters between directors, actors, and thematic elements instantly.</p>
+</div>
+<div class="w-full md:w-1/2 bg-neutral-950/40 rounded-lg p-5 border border-white/5">
+<div class="space-y-4">
+<div><div class="flex justify-between text-[10px] font-mono mb-1"><span class="text-neutral-500">ENTITY_COVERAGE</span><span class="text-amber-500">75%</span></div><div class="h-1.5 w-full bg-amber-500/10 rounded-full overflow-hidden"><div class="h-full w-3/4 bg-gradient-to-r from-amber-600 to-amber-400 rounded-full" style="animation:bar-fill 1.5s ease-out"></div></div></div>
+<div><div class="flex justify-between text-[10px] font-mono mb-1"><span class="text-neutral-500">RELATION_MAP</span><span class="text-secondary">50%</span></div><div class="h-1.5 w-full bg-secondary/10 rounded-full overflow-hidden"><div class="h-full w-1/2 bg-gradient-to-r from-purple-600 to-purple-400 rounded-full" style="animation:bar-fill 1.8s ease-out"></div></div></div>
+<div><div class="flex justify-between text-[10px] font-mono mb-1"><span class="text-neutral-500">QUERY_ACCURACY</span><span class="text-amber-500">83%</span></div><div class="h-1.5 w-full bg-amber-500/10 rounded-full overflow-hidden"><div class="h-full w-5/6 bg-gradient-to-r from-amber-600 to-amber-400 rounded-full" style="animation:bar-fill 2s ease-out"></div></div></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Visual Representation / Demo Section -->
+<section class="mb-32">
+<div class="text-center mb-12">
+<h2 class="font-headline-lg text-headline-lg mb-4 font-serif">The Graph Visualization</h2>
+<p class="text-neutral-400 max-w-xl mx-auto">Explore the intricate web of film production. From genre evolution to casting patterns, see the industry like never before.</p>
+</div>
+<div class="glass-panel rounded-2xl aspect-[16/7] w-full relative overflow-hidden border border-white/5 flex items-center justify-center group">
+<img class="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:opacity-55 transition-opacity duration-700" data-alt="High-tech 3D knowledge graph showing interconnected glowing nodes representing actors and movies with pulsing neon lines in a dark cinematic environment" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCKhkVnI2FDnPHCi2w76bablqu7wNPXRYxYZ7AzxlL7bti2cGZ9c6wK3J7AgTuGbIcQmSxDeqNVTrf7WzDF2EWwDpc7OiG2fHKFk7sQ3TljhSobmmEfVyzb6OnttFH6wi9m04jalrivE-Fd1E3Fack1du7HAR8_42K8hKcn8qZfS9l8aWnrSmSv5N4DFVXRq3p6ysni2CsbAKy3Znvhq4JmWP0DRUw4HWakVUDYx1qddp6wZvgKsNmEyO1a6y5XjcKM6cUAC4Wtm7g"/>
+<div class="relative z-10 flex flex-col items-center">
+<div class="w-20 h-20 rounded-full bg-amber-500/20 flex items-center justify-center border border-amber-500/30 gold-glow cursor-pointer hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-amber-500 text-3xl" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</div>
+<p class="mt-4 font-label-caps text-label-caps text-amber-500 tracking-widest uppercase">Launch Interactive Graph</p>
+</div>
+<!-- Overlay "HUD" elements -->
+<div class="absolute top-6 left-6 flex flex-col gap-2">
+<div class="glass-panel px-3 py-1.5 rounded text-[10px] font-mono text-amber-400">NODE_COUNT: 1,248,302</div>
+<div class="glass-panel px-3 py-1.5 rounded text-[10px] font-mono text-amber-400">EDGE_DENSITY: 0.84</div>
+</div>
+<div class="absolute bottom-6 right-6 flex gap-4">
+<div class="glass-panel p-2 rounded-lg text-neutral-300">
+<span class="material-symbols-outlined">zoom_in</span>
+</div>
+<div class="glass-panel p-2 rounded-lg text-neutral-300">
+<span class="material-symbols-outlined">zoom_out</span>
+</div>
+<div class="glass-panel p-2 rounded-lg text-neutral-300">
+<span class="material-symbols-outlined">layers</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Conversational QA / Input Mockup -->
+<section class="max-w-3xl mx-auto mb-32">
+<div class="text-center mb-8">
+<h2 class="font-h2 text-headline-md mb-2 font-serif">Query Your Intelligence</h2>
+<p class="text-neutral-500 font-body-sm">Ask complex cross-reference questions in plain English.</p>
+</div>
+<div class="shimmer-border glass-panel rounded-full p-2 flex items-center group">
+<div class="px-6 text-amber-500">
+<span class="material-symbols-outlined">auto_awesome</span>
+</div>
+<input id="hero-input" class="bg-transparent border-none focus:ring-0 w-full text-neutral-200 font-label-caps py-4 placeholder:text-neutral-600" placeholder="Who directed Inception?" type="text"/>
+<button id="hero-btn" class="bg-primary-container text-on-primary-container px-6 py-2 rounded-full font-bold text-sm mr-2 transition-transform active:scale-95">
+                    Query
+                </button>
+</div>
+<div class="mt-6 flex flex-wrap justify-center gap-3">
+<span class="text-neutral-500 text-xs self-center">Try asking:</span>
+<button class="sc px-3 py-1.5 rounded-full border border-white/5 bg-white/5 text-[11px] text-neutral-400 hover:border-amber-500/30 hover:text-amber-500 transition-colors">"Who directed Inception?"</button>
+<button class="sc px-3 py-1.5 rounded-full border border-white/5 bg-white/5 text-[11px] text-neutral-400 hover:border-amber-500/30 hover:text-amber-500 transition-colors">"What genre is The Dark Knight?"</button>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="bg-neutral-950 border-t border-white/5 py-12">
+<div class="max-w-7xl mx-auto px-8 flex flex-col md:flex-row justify-between items-center gap-8">
+<div class="flex flex-col items-center md:items-start gap-2">
+<span class="text-amber-500 font-bold font-serif">CineGraph</span>
+<p class="font-serif text-xs text-neutral-500 text-center md:text-left">© 2026 CineGraph. Atmospheric Precision for the Film Industry.</p>
+</div>
+<div class="flex flex-wrap justify-center gap-8">
+<a class="font-serif text-xs text-neutral-500 hover:text-neutral-100 transition-colors" href="#">Documentation</a>
+<a class="font-serif text-xs text-neutral-500 hover:text-neutral-100 transition-colors" href="#">Privacy Policy</a>
+<a class="font-serif text-xs text-neutral-500 hover:text-neutral-100 transition-colors" href="#">API Status</a>
+<a class="font-serif text-xs text-neutral-500 hover:text-neutral-100 transition-colors" href="#">Support</a>
+</div>
+<div class="flex gap-4">
+<span class="material-symbols-outlined text-neutral-500 hover:text-amber-500 cursor-pointer transition-colors" data-icon="public">public</span>
+<span class="material-symbols-outlined text-neutral-500 hover:text-amber-500 cursor-pointer transition-colors" data-icon="terminal">terminal</span>
+</div>
+</div>
+</footer>
+<script src="app.js"></script>
+<script>
+const hi=document.getElementById('hero-input'), hb=document.getElementById('hero-btn');
+function go(){const q=hi.value.trim();if(!q)return;sessionStorage.setItem('cg_pending_q',q);window.location.href='/ask.html';}
+hb.addEventListener('click',go);
+hi.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+document.getElementById('start-btn').addEventListener('click',()=>{window.location.href='/ask.html';});
+document.querySelectorAll('.sc').forEach(c=>c.addEventListener('click',()=>{hi.value=c.textContent.replace(/"/g,'');go();}));
+</script>
+</body></html>

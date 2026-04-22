@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-panel {
+            background: rgba(20, 18, 24, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(231, 195, 101, 0.1);
+        }
+        .graphite-card {
+            background: #211f24;
+            border: 0.5px solid rgba(255, 255, 255, 0.05);
+            transition: background 0.15s linear;
+        }
+        .graphite-card:hover {
+            background: #2b292f;
+        }
+        body {
+            background-color: #0f0d13;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-secondary": "#342b4b",
+                      "on-background": "#e6e0e9",
+                      "tertiary-container": "#c9a74d",
+                      "on-secondary-fixed-variant": "#4b4263",
+                      "tertiary": "#e7c365",
+                      "background": "#141218",
+                      "surface-container-highest": "#36343a",
+                      "secondary": "#cdc0e9",
+                      "primary-fixed-dim": "#cfbcff",
+                      "primary-container": "#6750a4",
+                      "on-secondary-container": "#bfb2da",
+                      "secondary-fixed": "#e9ddff",
+                      "surface-variant": "#36343a",
+                      "inverse-surface": "#e6e0e9",
+                      "on-primary-container": "#e0d2ff",
+                      "error": "#ffb4ab",
+                      "secondary-container": "#4d4465",
+                      "on-error-container": "#ffdad6",
+                      "tertiary-fixed-dim": "#e7c365",
+                      "on-error": "#690005",
+                      "primary-fixed": "#e9ddff",
+                      "on-tertiary": "#3e2e00",
+                      "on-primary-fixed": "#22005d",
+                      "secondary-fixed-dim": "#cdc0e9",
+                      "inverse-primary": "#6750a4",
+                      "surface-container-low": "#1d1b20",
+                      "on-tertiary-fixed": "#241a00",
+                      "on-primary": "#381e72",
+                      "on-primary-fixed-variant": "#4f378a",
+                      "surface-container": "#211f24",
+                      "outline-variant": "#494551",
+                      "on-tertiary-fixed-variant": "#594400",
+                      "outline": "#948e9c",
+                      "surface": "#141218",
+                      "on-surface-variant": "#cbc4d2",
+                      "on-secondary-fixed": "#1f1635",
+                      "surface-container-lowest": "#0f0d13",
+                      "surface-bright": "#3b383e",
+                      "primary": "#cfbcff",
+                      "tertiary-fixed": "#ffdf93",
+                      "error-container": "#93000a",
+                      "surface-dim": "#141218",
+                      "on-surface": "#e6e0e9",
+                      "inverse-on-surface": "#322f35",
+                      "on-tertiary-container": "#503d00",
+                      "surface-container-high": "#2b292f",
+                      "surface-tint": "#cfbcff"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0px",
+                      "lg": "0px",
+                      "xl": "0px",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "unit": "4px",
+                      "margin-page": "64px",
+                      "gutter": "24px",
+                      "container-max": "1440px"
+              },
+              "fontFamily": {
+                      "body-lg": ["Inter"],
+                      "h1": ["Noto Serif"],
+                      "body-md": ["Inter"],
+                      "label-caps": ["Inter"],
+                      "h2": ["Noto Serif"],
+                      "display-hero": ["Noto Serif"]
+              },
+              "fontSize": {
+                      "body-lg": ["18px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                      "h1": ["40px", {"lineHeight": "1.2", "fontWeight": "600"}],
+                      "body-md": ["16px", {"lineHeight": "1.5", "fontWeight": "400"}],
+                      "label-caps": ["12px", {"lineHeight": "1.0", "letterSpacing": "0.1em", "fontWeight": "600"}],
+                      "h2": ["32px", {"lineHeight": "1.3", "fontWeight": "500"}],
+                      "display-hero": ["64px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "700"}]
+              }
+            },
+          },
+        }
+    </script>
+</head>
+<body class="text-on-background font-body-md overflow-x-hidden">
+<!-- TopAppBar Shell -->
+<header class="bg-black/95 backdrop-blur-md text-amber-500 font-serif tracking-wide flex justify-between items-center px-8 h-16 w-full fixed top-0 z-50 border-b border-neutral-800/60">
+<div class="text-2xl font-bold text-amber-500 uppercase tracking-tighter">CineGraph</div>
+<div class="flex items-center gap-6">
+<div class="hidden md:flex gap-8">
+<a class="text-neutral-500 hover:text-amber-400 transition-colors duration-150 text-sm" href="/index.html">Home</a>
+<a class="text-neutral-500 hover:text-amber-400 transition-colors duration-150 text-sm" href="/ask.html">Intelligence</a>
+<a class="text-amber-500 border-b-2 border-amber-500 transition-colors duration-150 text-sm" href="/history.html">History</a>
+</div>
+
+</div>
+</header>
+<!-- SideNavBar Shell -->
+<aside class="fixed left-0 top-0 h-full flex flex-col pt-20 z-40 bg-black/98 docked h-screen w-64 border-r border-neutral-800 hidden md:flex">
+<div class="px-6 mb-8">
+<div class="text-xl font-black text-amber-500 font-serif">CineGraph</div>
+<div class="text-[10px] text-neutral-500 tracking-[0.2em] uppercase mt-1">Intelligent Movie Reasoning</div>
+</div>
+<nav class="flex-1 flex flex-col px-3 gap-1">
+<a class="flex items-center gap-4 px-3 py-3 text-neutral-400 hover:bg-neutral-900 hover:text-neutral-100 transition-all duration-150 group" href="/index.html">
+<span class="material-symbols-outlined">home</span>
+<span class="font-serif text-sm antialiased">Home</span>
+</a>
+<a class="flex items-center gap-4 px-3 py-3 text-neutral-400 hover:bg-neutral-900 hover:text-neutral-100 transition-all duration-150 group" href="/ask.html">
+<span class="material-symbols-outlined">insights</span>
+<span class="font-serif text-sm antialiased">Intelligence</span>
+</a>
+<a class="flex items-center gap-4 px-3 py-3 text-neutral-400 hover:bg-neutral-900 hover:text-neutral-100 transition-all duration-150 group" href="/graph.html">
+<span class="material-symbols-outlined">hub</span>
+<span class="font-serif text-sm antialiased">Knowledge Graph</span>
+</a>
+<a class="flex items-center gap-4 px-3 py-3 bg-neutral-900/50 text-amber-500 border-r-2 border-amber-500 transition-all duration-150 group" href="/history.html">
+<span class="material-symbols-outlined">history</span>
+<span class="font-serif text-sm antialiased">History</span>
+</a>
+<a class="flex items-center gap-4 px-3 py-3 text-neutral-400 hover:bg-neutral-900 hover:text-neutral-100 transition-all duration-150 group" href="/explainability.html">
+<span class="material-symbols-outlined">conversion_path</span>
+<span class="font-serif text-sm antialiased">Pipeline</span>
+</a>
+</nav>
+<div class="p-6 border-t border-neutral-800">
+<div class="bg-neutral-900/40 p-4 border border-neutral-800/50">
+<div class="text-[10px] text-amber-500/70 uppercase tracking-widest mb-2 font-semibold">System Status</div>
+<div class="flex items-center gap-2">
+<div class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></div>
+<span class="text-[11px] text-neutral-300">Graph Neural Engine Active</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="md:ml-64 pt-24 px-8 pb-12 max-w-[1440px] mx-auto min-h-screen">
+<!-- Header Section -->
+<header class="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6">
+<div>
+<h1 class="font-h1 text-h1 text-on-background mb-2">Query History</h1>
+<p class="text-neutral-400 text-body-md max-w-2xl">Review and re-run your previous semantic explorations through the cinematic knowledge graph.</p>
+</div>
+<div class="flex items-center gap-3">
+<button class="bg-amber-500 text-[#141218] px-6 py-2 font-bold flex items-center gap-2 hover:bg-amber-400 transition-colors">
+<!-- <span class="material-symbols-outlined text-[20px]" data-icon="export_notes">export_notes</span> -->
+<span class="font-label-caps uppercase text-[11px]">Clear Logs</span>
+</button>
+</div>
+</header>
+
+<!-- History Grid (dynamic) -->
+<div id="history-list" class="flex flex-col gap-4"></div>
+<div id="empty-hist" class="flex flex-col items-center py-20 text-center" style="display:none;">
+<span class="material-symbols-outlined text-5xl text-neutral-700 mb-4">history</span>
+<h2 class="font-h2 text-neutral-400 mb-2">No queries yet</h2>
+<p class="text-neutral-500 text-sm mb-4">Ask a question from the Intelligence page to see it here.</p>
+<a href="/ask.html" class="bg-amber-500 text-neutral-950 px-6 py-2 font-bold text-xs uppercase tracking-widest">Ask a Question</a>
+</div>
+</div>
+</main>
+<!-- Decorative Filmstrip Background Element -->
+<div class="fixed bottom-0 left-64 right-0 h-1 bg-gradient-to-r from-transparent via-amber-500/20 to-transparent z-50"></div>
+<script src="app.js"></script>
+<script>
+function renderHistory(){
+  const h=CG.history(), list=document.getElementById('history-list'), empty=document.getElementById('empty-hist');
+  if(!h.length){list.innerHTML='';empty.style.display='flex';return;}
+  empty.style.display='none';
+  list.innerHTML=h.map(item=>{
+    const r=item.response||{}, conf=CG.pct(r.confidence||0), time=CG.ago(item.time), ans=r.answer||'No answer';
+    return `<div class="graphite-card p-6 flex flex-col md:flex-row gap-6 items-start">
+      <div class="flex flex-col min-w-[140px] border-r border-neutral-800 pr-6">
+        <span class="text-xs text-neutral-500 font-mono mb-1">${time}</span>
+        <div class="mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 w-fit"><span class="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span><span class="font-label-caps text-[9px] uppercase">${CG.esc(r.question_type||'QUERY')}</span></div>
+      </div>
+      <div class="flex-1">
+        <h3 class="text-body-lg text-neutral-100 font-semibold mb-2 italic">"${CG.esc(item.question)}"</h3>
+        <p class="text-sm text-neutral-400 line-clamp-2 border-l-2 border-neutral-800 pl-4 py-1">${CG.esc(ans.substring(0,200))}</p>
+        <div class="mt-4 flex items-center gap-4">
+          <div class="flex items-center gap-1.5"><span class="text-[10px] text-neutral-500 uppercase">Confidence</span><span class="text-xs font-mono text-amber-500 font-bold">${conf}</span></div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-2 min-w-[100px]">
+        <button onclick="sessionStorage.setItem('cg_pending_q','${CG.esc(item.question).replace(/'/g,'\\\'')}');location.href='/ask.html'" class="text-xs text-amber-500 hover:text-amber-400 flex items-center gap-1"><span class="material-symbols-outlined text-sm">refresh</span>Re-run</button>
+        <button onclick="CG.setLast(CG.history().find(x=>x.id===${item.id}).response);location.href='/explainability.html'" class="text-xs text-neutral-400 hover:text-amber-400 flex items-center gap-1"><span class="material-symbols-outlined text-sm">conversion_path</span>Pipeline</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+renderHistory();
+document.querySelector('[data-icon="export_notes"],button').addEventListener('click',()=>{if(confirm('Clear all history?')){CG.clearHistory();renderHistory();}});
+</script>
+</body></html>

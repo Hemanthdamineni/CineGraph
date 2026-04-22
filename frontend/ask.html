@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Serif:wght@500;600;700&amp;family=JetBrains+Mono&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24; }
+        body { background-color: #0f0d13; color: #e6e0e9; }
+        .glass-panel {
+            background: rgba(33, 31, 36, 0.8);
+            backdrop-filter: blur(20px);
+            border: 0.5px solid rgba(255, 255, 255, 0.05);
+        }
+        .gold-glow { box-shadow: 0 0 20px rgba(231, 195, 101, 0.15); }
+        .shimmer-border {
+            position: relative;
+            background: linear-gradient(to right, rgba(231, 195, 101, 0.3), rgba(201, 167, 77, 0.3));
+            padding: 1px;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-secondary": "#342b4b", "on-background": "#e6e0e9",
+                        "tertiary-container": "#c9a74d", "tertiary": "#e7c365",
+                        "background": "#141218", "surface-container-highest": "#36343a",
+                        "secondary": "#cdc0e9", "primary-container": "#6750a4",
+                        "on-primary-container": "#e0d2ff", "error": "#ffb4ab",
+                        "secondary-container": "#4d4465", "surface-variant": "#36343a",
+                        "outline-variant": "#494551", "outline": "#948e9c",
+                        "surface": "#141218", "on-surface-variant": "#cbc4d2",
+                        "surface-container-lowest": "#0f0d13", "surface-bright": "#3b383e",
+                        "primary": "#cfbcff", "surface-dim": "#141218",
+                        "on-surface": "#e6e0e9", "surface-container": "#211f24",
+                        "surface-container-low": "#1d1b20", "surface-container-high": "#2b292f",
+                        "on-error": "#690005", "on-error-container": "#ffdad6",
+                        "error-container": "#93000a", "surface-tint": "#cfbcff"
+                    },
+                    "fontFamily": {
+                        "body-lg": ["Inter"], "h1": ["Noto Serif"], "body-md": ["Inter"],
+                        "label-caps": ["Inter"], "h2": ["Noto Serif"], "display-hero": ["Noto Serif"],
+                        "mono": ["JetBrains Mono"], "serif": ["Noto Serif"]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-surface-container-lowest text-on-surface font-body-md min-h-screen selection:bg-primary-container/30">
+<!-- Global Background Gradients -->
+<div class="fixed inset-0 -z-10 overflow-hidden">
+<div class="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-amber-500/10 blur-[120px]"></div>
+<div class="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-primary-container/5 blur-[120px]"></div>
+</div>
+<div class="flex">
+<!-- SideNavBar -->
+<aside class="fixed left-0 top-0 h-full flex flex-col pt-4 bg-neutral-950/60 backdrop-blur-2xl text-amber-500 font-serif uppercase text-[11px] font-bold tracking-widest h-screen w-[280px] border-r border-white/5 shadow-[20px_0_40px_rgba(0,0,0,0.4)] z-50">
+<div class="px-6 mb-10">
+<div class="text-amber-500 font-black text-lg mb-1">CineGraph</div>
+<div class="text-neutral-500 font-body-md normal-case tracking-normal">Insightful Director</div>
+</div>
+<nav class="flex-1 space-y-1">
+<a class="flex items-center text-neutral-500 py-3 px-6 hover:text-neutral-200 transition-colors" href="/index.html">
+<span class="material-symbols-outlined mr-3">home</span> Home
+                </a>
+<a class="flex items-center text-amber-500 bg-amber-500/10 border-r-2 border-amber-500 py-3 px-6" href="/ask.html">
+<span class="material-symbols-outlined mr-3">insights</span> Intelligence
+                </a>
+<a class="flex items-center text-neutral-500 py-3 px-6 hover:text-neutral-200 transition-colors" href="/graph.html">
+<span class="material-symbols-outlined mr-3">account_tree</span> Graph
+                </a>
+<a class="flex items-center text-neutral-500 py-3 px-6 hover:text-neutral-200 transition-colors" href="/history.html">
+<span class="material-symbols-outlined mr-3">history</span> History
+                </a>
+<a class="flex items-center text-neutral-500 py-3 px-6 hover:text-neutral-200 transition-colors" href="/explainability.html">
+<span class="material-symbols-outlined mr-3">conversion_path</span> Pipeline
+                </a>
+</nav>
+</aside>
+<!-- Main Workspace -->
+<main class="ml-[280px] flex-1 flex flex-col min-h-screen">
+<!-- TopAppBar -->
+<header class="flex justify-between items-center w-full px-6 h-16 sticky top-0 z-40 bg-neutral-950/40 backdrop-blur-xl border-b border-white/10 shadow-2xl shadow-amber-900/10">
+<div class="flex items-center gap-2 font-serif">
+<span class="text-neutral-400 text-sm">Intelligence</span>
+<span class="material-symbols-outlined text-neutral-600 text-xs">chevron_right</span>
+<span class="text-amber-500 font-semibold text-sm">Query</span>
+</div>
+
+</header>
+<!-- Results Canvas -->
+<section id="results-canvas" class="flex-1 max-w-4xl mx-auto w-full px-6 pt-12 pb-48">
+<!-- Analysis Steps -->
+<div id="pipeline-steps" class="flex items-center justify-between mb-12 px-4">
+<div class="flex flex-col items-center gap-2 group" id="step-classify">
+<div class="step-circle w-10 h-10 rounded-full bg-white/5 text-neutral-600 border border-white/10 flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">category</span>
+</div>
+<span class="step-label font-label-caps text-xs text-neutral-600 uppercase tracking-tighter">Classified</span>
+</div>
+<div class="step-conn flex-1 h-[1px] bg-white/10 mx-2"></div>
+<div class="flex flex-col items-center gap-2 group" id="step-parse">
+<div class="step-circle w-10 h-10 rounded-full bg-white/5 text-neutral-600 border border-white/10 flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">schema</span>
+</div>
+<span class="step-label font-label-caps text-xs text-neutral-600 uppercase tracking-tighter">Parsed</span>
+</div>
+<div class="step-conn flex-1 h-[1px] bg-white/10 mx-2"></div>
+<div class="flex flex-col items-center gap-2 group" id="step-sparql">
+<div class="step-circle w-10 h-10 rounded-full bg-white/5 text-neutral-600 border border-white/10 flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">terminal</span>
+</div>
+<span class="step-label font-label-caps text-xs text-neutral-600 uppercase tracking-tighter">SPARQL</span>
+</div>
+<div class="step-conn flex-1 h-[1px] bg-white/10 mx-2"></div>
+<div class="flex flex-col items-center gap-2 group" id="step-query">
+<div class="step-circle w-10 h-10 rounded-full bg-white/5 text-neutral-600 border border-white/10 flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">database</span>
+</div>
+<span class="step-label font-label-caps text-xs text-neutral-600 uppercase tracking-tighter">Queried</span>
+</div>
+</div>
+<!-- Main Response -->
+<div id="result-card" class="glass-panel p-8 rounded-2xl gold-glow relative overflow-hidden mb-8" style="display:none;">
+<!-- Light Sweep Decorative -->
+<div class="absolute -top-24 -left-24 w-64 h-64 bg-amber-500/10 rounded-full blur-[80px]"></div>
+<div class="flex justify-between items-start mb-6">
+<div class="flex gap-2">
+<span id="res-type" class="px-3 py-1 bg-amber-500/10 text-amber-500 text-[10px] font-bold uppercase tracking-widest rounded-full border border-amber-500/20"></span>
+<span id="res-entity-badge" class="px-3 py-1 bg-amber-500/10 text-amber-500 text-[10px] font-bold uppercase tracking-widest rounded-full border border-amber-500/20"></span>
+</div>
+<div class="text-right">
+<div id="res-confidence" class="text-amber-500 font-label-caps text-xl font-bold"></div>
+<div class="text-neutral-500 text-[10px] uppercase font-bold tracking-tighter">Confidence Score</div>
+</div>
+</div>
+<div class="space-y-4">
+<h2 id="res-answer" class="font-h2 text-on-surface"></h2>
+</div>
+<div class="mt-8 pt-6 border-t border-white/5 flex gap-12">
+<div>
+<div class="text-neutral-500 text-[10px] uppercase font-bold tracking-widest mb-1">Subject Entity</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-amber-500 text-sm">person</span>
+<span id="res-entity" class="font-label-caps text-sm"></span>
+</div>
+</div>
+<div>
+<div class="text-neutral-500 text-[10px] uppercase font-bold tracking-widest mb-1">Wikidata QID</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-amber-500 text-sm">link</span>
+<span id="res-qid" class="font-label-caps text-sm"></span>
+</div>
+</div>
+</div>
+</div>
+<!-- SPARQL Query (hidden until result) -->
+<details id="sparql-section" class="glass-panel rounded-2xl mb-4" style="display:none;">
+<summary class="px-6 py-4 cursor-pointer flex items-center gap-2 text-sm font-bold text-neutral-300 hover:text-amber-500 transition-colors">
+<span class="material-symbols-outlined text-amber-500">terminal</span> SPARQL Query
+</summary>
+<pre id="res-sparql" class="px-6 pb-4 text-xs text-amber-500 font-label-caps overflow-x-auto whitespace-pre-wrap"></pre>
+</details>
+<!-- Loading State -->
+<div id="loading-state" class="flex flex-col items-center py-20" style="display:none;">
+<div style="width:40px;height:40px;border:3px solid rgba(0,240,255,0.2);border-top-color:#e7c365;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+<p class="text-neutral-400 mt-4 font-h2">Querying the knowledge graph...</p>
+<p id="loading-q" class="text-amber-500 text-sm mt-2 italic"></p>
+</div>
+<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+<!-- Empty State -->
+<div id="empty-state" class="flex flex-col items-center py-20 text-center">
+<span class="material-symbols-outlined text-6xl text-neutral-700 mb-4">movie_filter</span>
+<h2 class="font-h2 text-neutral-400 mb-2">Ask a Movie Question</h2>
+<p class="text-neutral-500 max-w-md">Type a question below. The system will search Wikidata's knowledge graph to find the answer.</p>
+</div>
+<!-- Raw Results (hidden until result) -->
+<div id="raw-section" class="grid grid-cols-1 md:grid-cols-2 gap-4" style="display:none;">
+<div class="glass-panel p-4 rounded-xl border border-white/10 hover:border-amber-500/30 transition-all">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-caps text-amber-500">Raw Results</span>
+<span class="material-symbols-outlined text-neutral-500 text-sm">data_array</span>
+</div>
+<div id="res-raw" class="space-y-2 text-xs font-label-caps text-on-surface-variant max-h-40 overflow-y-auto"></div>
+</div>
+<div class="glass-panel p-4 rounded-xl border border-white/10 hover:border-amber-500/30 transition-all">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-caps text-amber-500">Actions</span>
+<span class="material-symbols-outlined text-neutral-500 text-sm">hub</span>
+</div>
+<div class="flex flex-wrap gap-2">
+<a href="/explainability.html" class="px-3 py-1.5 bg-surface-container-highest rounded text-[10px] hover:text-amber-500 transition-colors">View Pipeline</a>
+<a href="/graph.html" class="px-3 py-1.5 bg-surface-container-highest rounded text-[10px] hover:text-amber-500 transition-colors">View Graph</a>
+<a href="/history.html" class="px-3 py-1.5 bg-surface-container-highest rounded text-[10px] hover:text-amber-500 transition-colors">View History</a>
+</div>
+</div>
+</div>
+</section>
+<!-- Bottom Floating Input Area -->
+<div class="fixed bottom-0 left-[280px] right-0 p-8 bg-gradient-to-t from-neutral-950 via-neutral-950/80 to-transparent">
+<div class="max-w-3xl mx-auto space-y-4">
+<!-- Suggested Chips -->
+<div class="flex gap-2 justify-center">
+<button class="sg px-4 py-2 rounded-full glass-panel text-[11px] font-medium text-neutral-300 hover:text-amber-500 hover:border-amber-500/40 transition-all">
+                            "Who directed Inception?"
+                        </button>
+<button class="sg px-4 py-2 rounded-full glass-panel text-[11px] font-medium text-neutral-300 hover:text-amber-500 hover:border-amber-500/40 transition-all">
+                            "What genre is Interstellar?"
+                        </button>
+<button class="sg px-4 py-2 rounded-full glass-panel text-[11px] font-medium text-neutral-300 hover:text-amber-500 hover:border-amber-500/40 transition-all">
+                            "When was The Dark Knight released?"
+                        </button>
+</div>
+<!-- Input Bar -->
+<div class="shimmer-border rounded-full p-[1px] shadow-2xl shadow-amber-900/20">
+<div class="bg-neutral-900 rounded-full flex items-center px-6 py-4 gap-4 backdrop-blur-xl">
+<span class="material-symbols-outlined text-amber-500">auto_awesome</span>
+<input id="q-input" class="flex-1 bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-neutral-600 font-body-md" placeholder="Ask your movie question..." type="text"/>
+<button id="q-btn" class="flex items-center gap-2 bg-amber-500 text-neutral-950 px-5 py-2 rounded-full font-bold text-sm gold-glow hover:opacity-90 transition-opacity">
+<span>Query</span>
+<span class="material-symbols-outlined text-[18px]">bolt</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Footer -->
+<footer class="ml-[280px] bg-neutral-950 border-t border-white/5 py-12">
+<div class="max-w-7xl mx-auto px-8 flex flex-col md:flex-row justify-between items-center">
+<div class="mb-4 md:mb-0">
+<span class="text-amber-500 font-bold">CineGraph</span>
+<p class="font-serif text-xs text-neutral-500 mt-1">© 2024 CineGraph. Atmospheric Precision for the Film Industry.</p>
+</div>
+<div class="flex gap-8">
+<a class="font-serif text-xs text-neutral-500 hover:text-neutral-100 transition-colors" href="#">Documentation</a>
+<a class="font-serif text-xs text-neutral-500 hover:text-neutral-100 transition-colors" href="#">Privacy Policy</a>
+<a class="font-serif text-xs text-neutral-500 hover:text-neutral-100 transition-colors" href="#">API Status</a>
+<a class="font-serif text-xs text-neutral-500 hover:text-neutral-100 transition-colors" href="#">Support</a>
+</div>
+</div>
+</footer>
+<script src="app.js"></script>
+<script>
+const input=document.getElementById('q-input'), btn=document.getElementById('q-btn');
+const steps=['step-classify','step-parse','step-sparql','step-query'];
+const conns=document.querySelectorAll('.step-conn');
+
+btn.addEventListener('click', submit);
+input.addEventListener('keydown', e=>{if(e.key==='Enter')submit()});
+document.querySelectorAll('.sg').forEach(c=>c.addEventListener('click',()=>{input.value=c.textContent.replace(/"/g,'');submit()}));
+
+// Check pending question from landing page
+const pq=sessionStorage.getItem('cg_pending_q');
+if(pq){sessionStorage.removeItem('cg_pending_q');input.value=pq;submit();}
+
+function setStep(i,state){
+  const el=document.getElementById(steps[i]);
+  const circle=el.querySelector('.step-circle');
+  const label=el.querySelector('.step-label');
+  circle.className='step-circle w-10 h-10 rounded-full flex items-center justify-center';
+  if(state==='done'){circle.classList.add('bg-amber-500','text-neutral-950','gold-glow');label.className='step-label font-label-caps text-xs text-amber-500 uppercase tracking-tighter';}
+  else if(state==='active'){circle.classList.add('bg-amber-500/20','text-amber-500','border','border-amber-500/40','animate-pulse');label.className='step-label font-label-caps text-xs text-amber-500 uppercase tracking-tighter';}
+  else{circle.classList.add('bg-white/5','text-neutral-600','border','border-white/10');label.className='step-label font-label-caps text-xs text-neutral-600 uppercase tracking-tighter';}
+  if(i>0){conns[i-1].className=state==='done'||state==='active'?'step-conn flex-1 h-[1px] bg-amber-500/30 mx-2':'step-conn flex-1 h-[1px] bg-white/10 mx-2';}
+}
+function resetSteps(){steps.forEach((_,i)=>setStep(i,'pending'));}
+
+async function submit(){
+  const q=input.value.trim(); if(!q)return;
+  document.getElementById('empty-state').style.display='none';
+  document.getElementById('result-card').style.display='none';
+  document.getElementById('raw-section').style.display='none';
+  document.getElementById('sparql-section').style.display='none';
+  document.getElementById('loading-state').style.display='flex';
+  document.getElementById('loading-q').textContent='"'+q+'"';
+  resetSteps();
+  let si=0;
+  const iv=setInterval(()=>{if(si>0)setStep(si-1,'done');if(si<steps.length){setStep(si,'active');si++;}},400);
+  try{
+    const r=await CG.ask(q);
+    clearInterval(iv); steps.forEach((_,i)=>setStep(i,'done'));
+    CG.save(q,r); CG.setLast(r);
+    setTimeout(()=>{
+      document.getElementById('loading-state').style.display='none';
+      renderResult(r);
+    },300);
+  }catch(e){
+    clearInterval(iv);
+    document.getElementById('loading-state').style.display='none';
+    document.getElementById('empty-state').style.display='flex';
+    document.getElementById('empty-state').querySelector('h2').textContent='Error: '+e.message;
+  }
+}
+
+function renderResult(r){
+  document.getElementById('res-type').textContent=r.question_type||'UNKNOWN';
+  document.getElementById('res-confidence').textContent=CG.pct(r.confidence||0);
+  document.getElementById('res-answer').textContent=r.answer||'No answer found.';
+  const pe=r.primary_entity||{};
+  document.getElementById('res-entity').textContent=pe.text||'—';
+  document.getElementById('res-entity-badge').textContent=pe.text||'';
+  document.getElementById('res-qid').textContent=pe.qid||'N/A';
+  document.getElementById('result-card').style.display='block';
+  if(r.sparql_query){
+    document.getElementById('res-sparql').textContent=r.sparql_query;
+    document.getElementById('sparql-section').style.display='block';
+  }
+  const raw=r.raw_results||[];
+  if(raw.length){
+    document.getElementById('res-raw').innerHTML=raw.map(v=>'<div class="bg-white/5 p-2 rounded">'+CG.esc(String(v))+'</div>').join('');
+    document.getElementById('raw-section').style.display='grid';
+  }
+}
+</script>
+</body></html>
